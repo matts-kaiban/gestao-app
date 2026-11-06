@@ -1,3 +1,4 @@
+import type { Database } from "@/lib/supabase/database.types";
 import { projectProgress, type ProgressTask } from "@/lib/domain/progress";
 import type { DomainStage, DomainTask, Weight } from "@/lib/domain/types";
 import {
@@ -17,6 +18,11 @@ import {
 } from "./mappers";
 
 export type { ProjectStatus } from "./mappers";
+
+type ProjectUpdate = Database["public"]["Tables"]["projects"]["Update"];
+
+/** Status que saem das visões principais e ficam no filtro "Encerrados" (G3). */
+export const CLOSED_PROJECT_STATUSES: ProjectStatus[] = ["done", "archived"];
 
 export type ProjectWithProgress = ProjectRow & { progress: number };
 
@@ -166,6 +172,78 @@ export async function createProject(
       .single(),
   );
   return row.id;
+}
+
+export type ProjectPatch = {
+  name?: string;
+  categoryId?: string | null;
+  deadline?: string | null;
+  /** `done` grava `completed_at` agora; `active`/`paused` limpam; `archived` mantém. */
+  status?: ProjectStatus;
+  /** true = o projeto nunca vai para a IA, nem como referência (TRD 5.4). */
+  aiDisabled?: boolean;
+};
+
+export async function updateProject(
+  sb: Sb,
+  id: string,
+  patch: ProjectPatch,
+): Promise<ProjectRow> {
+  const update: ProjectUpdate = {};
+  if (patch.name !== undefined) update.name = patch.name;
+  if (patch.categoryId !== undefined) update.category_id = patch.categoryId;
+  if (patch.deadline !== undefined) update.deadline = patch.deadline;
+  if (patch.aiDisabled !== undefined) update.ai_disabled = patch.aiDisabled;
+  if (patch.status !== undefined) {
+    update.status = patch.status;
+    if (patch.status === "done") update.completed_at = new Date().toISOString();
+    else if (patch.status !== "archived") update.completed_at = null;
+  }
+  return must(
+    await sb
+      .from("projects")
+      .update(update)
+      .eq("id", id)
+      .select(PROJECT_COLUMNS)
+      .single(),
+  );
+}
+
+export type ProjectLinkInput = {
+  projectId: string;
+  url: string;
+  label?: string | null;
+};
+
+/** Link de apoio (Figma, Drive, repositório…), depois do último do projeto. */
+export async function createProjectLink(
+  sb: Sb,
+  input: ProjectLinkInput,
+): Promise<ProjectLinkRow> {
+  const last = must(
+    await sb
+      .from("project_links")
+      .select("position")
+      .eq("project_id", input.projectId)
+      .order("position", { ascending: false })
+      .limit(1),
+  );
+  return must(
+    await sb
+      .from("project_links")
+      .insert({
+        project_id: input.projectId,
+        url: input.url,
+        label: input.label ?? null,
+        position: last.length ? last[0].position + 1 : 0,
+      })
+      .select()
+      .single(),
+  );
+}
+
+export async function deleteProjectLink(sb: Sb, id: string): Promise<void> {
+  check(await sb.from("project_links").delete().eq("id", id));
 }
 
 /**

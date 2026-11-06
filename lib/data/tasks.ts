@@ -142,6 +142,23 @@ export async function deleteTask(sb: Sb, id: string): Promise<void> {
   check(await sb.from("tasks").delete().eq("id", id));
 }
 
+/**
+ * Move a tarefa para outra etapa do mesmo projeto e grava a ordem final da
+ * etapa de destino (`orderedIds` já inclui a tarefa movida).
+ */
+export async function moveTaskToStage(
+  sb: Sb,
+  id: string,
+  stageId: string,
+  orderedIds: string[],
+): Promise<void> {
+  const position = Math.max(orderedIds.indexOf(id), 0);
+  check(
+    await sb.from("tasks").update({ stage_id: stageId, position }).eq("id", id),
+  );
+  await reorderTasks(sb, stageId, orderedIds);
+}
+
 /** Grava `position` = índice na ordem dada, dentro da etapa. */
 export async function reorderTasks(
   sb: Sb,

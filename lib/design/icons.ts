@@ -5,6 +5,7 @@
  */
 export const ICON_NAMES = [
   "add",
+  "arrow_back",
   "auto_awesome",
   "calendar_month",
   "check",
@@ -14,6 +15,7 @@ export const ICON_NAMES = [
   "chevron_right",
   "close",
   "delete",
+  "drag_indicator",
   "edit",
   "error",
   "expand_more",
@@ -27,6 +29,7 @@ export const ICON_NAMES = [
   "mail",
   "more_vert",
   "palette",
+  "play_arrow",
   "progress_activity",
   "search",
   "settings",

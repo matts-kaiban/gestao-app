@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Fab } from "@/components/m3/fab";
 import { NavigationBar } from "@/components/m3/navigation-bar";
 import type { NavItem } from "@/components/m3/navigation-items";
@@ -27,7 +27,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-testid="nav-rail"
         className="sticky top-0 hidden h-dvh shrink-0 sm:block"
       >
-        <NavigationRail items={APP_NAV_ITEMS} className="h-full" />
+        {/* Rotas com parâmetro dinâmico (/projetos/[id]) só conhecem o
+            pathname na requisição: com cacheComponents, a navegação precisa
+            de um Suspense próprio para o resto do shell ser pré-renderizado. */}
+        <Suspense fallback={<div className="h-full w-20 bg-surface" />}>
+          <NavigationRail items={APP_NAV_ITEMS} className="h-full" />
+        </Suspense>
       </div>
 
       <main className="flex min-w-0 flex-1 flex-col pb-40 sm:pb-24">
@@ -38,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         data-testid="nav-bar"
         className="fixed inset-x-0 bottom-0 z-10 sm:hidden"
       >
-        <NavigationBar items={APP_NAV_ITEMS} />
+        <Suspense fallback={<div className="h-20 bg-surface-container" />}>
+          <NavigationBar items={APP_NAV_ITEMS} />
+        </Suspense>
       </div>
 
       {/* Tarefa 10 troca a navegação pela captura rápida no próprio lugar. */}
