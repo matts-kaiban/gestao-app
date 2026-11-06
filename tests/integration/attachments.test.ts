@@ -7,9 +7,15 @@ import {
   removeAttachment,
   uploadAttachment,
 } from "@/lib/data/attachments";
-import { createProject } from "@/lib/data/projects";
+import { createProject, deleteProject } from "@/lib/data/projects";
+import { createStage, deleteStage } from "@/lib/data/stages";
 import { listTags, setTaskTags, upsertTag } from "@/lib/data/tags";
-import { createTask, getTaskDetail, updateTask } from "@/lib/data/tasks";
+import {
+  createTask,
+  deleteTask,
+  getTaskDetail,
+  updateTask,
+} from "@/lib/data/tasks";
 import {
   createTestUser,
   deleteTestUsers,
@@ -156,6 +162,78 @@ describe.skipIf(!hasTestEnv)("anexos e etiquetas da tarefa", () => {
 
     await setTaskTags(sb, taskId, []);
     expect((await getTaskDetail(sb, taskId)).tagIds).toEqual([]);
+  });
+
+  describe("apagar leva os arquivos do Storage junto", () => {
+    const objectsOf = async (tid: string) => {
+      const { data, error } = await sb.storage
+        .from("attachments")
+        .list(`${userId}/${tid}`);
+      if (error) throw error;
+      return data ?? [];
+    };
+    const smallFile = () =>
+      new File(["y".repeat(1024)], "nota.txt", { type: "text/plain" });
+
+    it("apagar a tarefa com anexo de 1 KB apaga o arquivo do bucket", async () => {
+      const projectId = await createProject(sb, { name: "Apagar tarefa" });
+      const task = await createTask(sb, { title: "Some", projectId });
+      await uploadAttachment(sb, task.id, smallFile());
+      await addLinkAttachment(sb, task.id, { url: "https://example.com" });
+      expect(await objectsOf(task.id)).toHaveLength(1);
+
+      await deleteTask(sb, task.id);
+
+      expect(await objectsOf(task.id)).toEqual([]);
+      expect(await listAttachments(sb, task.id)).toEqual([]);
+    });
+
+    it("apagar a etapa ou o projeto também limpa os arquivos das tarefas", async () => {
+      const projectId = await createProject(sb, { name: "Apagar projeto" });
+      const stage = await createStage(sb, { projectId, name: "Etapa" });
+      const inStage = await createTask(sb, {
+        title: "Na etapa",
+        projectId,
+        stageId: stage.id,
+      });
+      const loose = await createTask(sb, { title: "Sem etapa", projectId });
+      await uploadAttachment(sb, inStage.id, smallFile());
+      await uploadAttachment(sb, loose.id, smallFile());
+
+      await deleteStage(sb, stage.id);
+      expect(await objectsOf(inStage.id)).toEqual([]);
+      expect(await objectsOf(loose.id)).toHaveLength(1);
+
+      await deleteProject(sb, projectId);
+      expect(await objectsOf(loose.id)).toEqual([]);
+    });
+
+    it("falha no Storage depois do banco só avisa; a tarefa sai mesmo assim", async () => {
+      const projectId = await createProject(sb, { name: "Storage falha" });
+      const task = await createTask(sb, { title: "Órfã", projectId });
+      const row = await uploadAttachment(sb, task.id, smallFile());
+      const bucket = sb.storage.from("attachments");
+      const from = vi
+        .spyOn(sb.storage, "from")
+        .mockReturnValue({
+          ...bucket,
+          remove: async () => {
+            throw new Error("rede caiu");
+          },
+        } as unknown as typeof bucket);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        await expect(deleteTask(sb, task.id)).resolves.toBeUndefined();
+        expect(warn).toHaveBeenCalledOnce();
+      } finally {
+        from.mockRestore();
+        warn.mockRestore();
+      }
+      const { data } = await sb.from("tasks").select("id").eq("id", task.id);
+      expect(data).toEqual([]);
+      // Limpa o órfão deixado de propósito.
+      await sb.storage.from("attachments").remove([row.storage_path_or_url]);
+    });
   });
 
   it("detalhe traz descrição e 'aguardando alguém'", async () => {

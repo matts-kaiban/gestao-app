@@ -5,6 +5,7 @@ import type {
   TaskStatus,
   Weight,
 } from "@/lib/domain/types";
+import { deleteWithAttachmentFiles } from "./attachments";
 import {
   check,
   must,
@@ -166,9 +167,14 @@ export async function getTaskDetail(sb: Sb, id: string): Promise<TaskDetail> {
   };
 }
 
-/** Apaga a tarefa (o trigger grava o evento `deleted` com a cópia dela). */
+/**
+ * Apaga a tarefa (o trigger grava o evento `deleted` com a cópia dela) e os
+ * arquivos anexados a ela no Storage.
+ */
 export async function deleteTask(sb: Sb, id: string): Promise<void> {
-  check(await sb.from("tasks").delete().eq("id", id));
+  await deleteWithAttachmentFiles(sb, { taskId: id }, async () =>
+    check(await sb.from("tasks").delete().eq("id", id)),
+  );
 }
 
 /**

@@ -3,7 +3,9 @@
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
+  useEffect,
   useId,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -206,21 +208,47 @@ function TaskDetailForm({ detail }: { detail: TaskDetail }) {
   const save = (patch: TaskPatch, error = "Não foi possível salvar a tarefa.") =>
     mutation.mutate(patch, { onError: () => toast.error(error) });
 
+  // Último valor enviado de cada campo de texto: sair do campo e fechar o
+  // painel podem tentar salvar o mesmo texto, e só o primeiro grava.
+  const savedTitle = useRef(detail.title);
+  const savedWho = useRef(detail.waitingOn);
+
   const commitTitle = () => {
     const text = title.trim();
     if (!text) {
-      setTitle(detail.title);
+      setTitle(savedTitle.current);
       return;
     }
-    if (text !== detail.title)
-      save({ title: text }, "Não foi possível renomear a tarefa.");
+    if (text === savedTitle.current) return;
+    savedTitle.current = text;
+    save({ title: text }, "Não foi possível renomear a tarefa.");
   };
 
   const waiting = detail.waitingOn !== null;
   const commitWaitingWho = () => {
     const text = waitingWho.trim();
-    if (waiting && text !== detail.waitingOn) save({ waitingOn: text });
+    if (!waiting || text === savedWho.current) return;
+    savedWho.current = text;
+    save({ waitingOn: text });
   };
+  const toggleWaiting = (on: boolean) => {
+    savedWho.current = on ? waitingWho.trim() : null;
+    save({ waitingOn: savedWho.current });
+  };
+
+  // Fechar o painel (Esc, scrim, arrastar) sem sair do campo: salva o que
+  // ficou digitado no título e em "Quem?" ao desmontar.
+  const commitPending = useRef(() => {});
+  useEffect(() => {
+    commitPending.current = () => {
+      commitTitle();
+      commitWaitingWho();
+    };
+  });
+  useEffect(() => {
+    const pending = commitPending;
+    return () => pending.current();
+  }, []);
 
   const changeRecurrence = (next: RecurrenceForm) => {
     setRecurrence(next);
@@ -318,9 +346,7 @@ function TaskDetailForm({ detail }: { detail: TaskDetail }) {
           <Switch
             aria-label="Aguardando alguém"
             checked={waiting}
-            onCheckedChange={(on) =>
-              save({ waitingOn: on ? waitingWho.trim() : null })
-            }
+            onCheckedChange={toggleWaiting}
           />
         </div>
         {waiting && (

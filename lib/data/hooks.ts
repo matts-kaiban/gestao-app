@@ -25,7 +25,7 @@ import {
   type ProjectLinkInput,
   type ProjectPatch,
 } from "./projects";
-import { queryKeys } from "./query-keys";
+import { queryKeys, taskDetailScope } from "./query-keys";
 import {
   createStage,
   deleteStage,
@@ -161,6 +161,9 @@ export function useTaskDetailMutation(id: string) {
   const queryClient = useQueryClient();
   const key = queryKeys.tasks.detail(id);
   return useMutation({
+    // Em fila: um salvamento mais antigo (ex.: descrição do debounce) nunca
+    // chega depois de um mais novo. O valor otimista continua imediato.
+    scope: taskDetailScope(id),
     mutationFn: (patch: TaskPatch) => updateTask(browserSupabase(), id, patch),
     onMutate: async (patch) => {
       await queryClient.cancelQueries({ queryKey: key });

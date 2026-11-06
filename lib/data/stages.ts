@@ -1,5 +1,6 @@
 import type { Database } from "@/lib/supabase/database.types";
 import type { DomainStage } from "@/lib/domain/types";
+import { deleteWithAttachmentFiles } from "./attachments";
 import { check, must, toDomainStage, type Sb } from "./mappers";
 
 export type StageInput = {
@@ -68,9 +69,14 @@ export async function updateStage(
   return toDomainStage(row);
 }
 
-/** Apaga a etapa; as tarefas dela caem em cascata (com evento `deleted`). */
+/**
+ * Apaga a etapa; as tarefas dela caem em cascata (com evento `deleted`) e os
+ * arquivos anexados a elas saem do Storage.
+ */
 export async function deleteStage(sb: Sb, id: string): Promise<void> {
-  check(await sb.from("stages").delete().eq("id", id));
+  await deleteWithAttachmentFiles(sb, { stageId: id }, async () =>
+    check(await sb.from("stages").delete().eq("id", id)),
+  );
 }
 
 /** Grava `position` = índice na ordem dada. */

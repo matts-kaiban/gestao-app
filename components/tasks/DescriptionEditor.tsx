@@ -49,7 +49,9 @@ export function DescriptionEditor({
 }: DescriptionEditorProps) {
   const onSaveRef = useRef(onSave);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dirty = useRef(false);
+  // Último conteúdo, capturado a cada mudança: o salvamento ao desmontar não
+  // depende do editor, que o próprio useEditor pode destruir antes.
+  const latest = useRef<DescriptionValue | null>(null);
   const [status, setStatus] = useState<
     "idle" | "pending" | "saved" | "error"
   >("idle");
@@ -58,14 +60,15 @@ export function DescriptionEditor({
     onSaveRef.current = onSave;
   }, [onSave]);
 
-  const flush = (editor: Editor) => {
+  const flush = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    if (!dirty.current) return;
-    dirty.current = false;
-    onSaveRef.current(valueOf(editor)).then(
+    const value = latest.current;
+    if (!value) return;
+    latest.current = null;
+    onSaveRef.current(value).then(
       // Uma edição mais nova ainda pendente continua como "Salvando…".
-      () => !dirty.current && setStatus("saved"),
+      () => !latest.current && setStatus("saved"),
       () => setStatus("error"),
     );
   };
@@ -103,19 +106,17 @@ export function DescriptionEditor({
       },
     },
     onUpdate: ({ editor }) => {
-      dirty.current = true;
+      latest.current = valueOf(editor);
       setStatus("pending");
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => flush(editor), SAVE_DELAY_MS);
+      timer.current = setTimeout(flush, SAVE_DELAY_MS);
     },
-    onBlur: ({ editor }) => flush(editor),
+    onBlur: flush,
   });
 
-  // Fechar o painel com texto ainda não salvo: salva antes de desmontar.
-  useEffect(() => {
-    if (!editor) return;
-    return () => flush(editor);
-  }, [editor]);
+  // Fechar o painel com texto ainda não salvo: salva o conteúdo capturado.
+  // flush só usa refs, então a versão da 1ª renderização serve.
+  useEffect(() => flush, []);
 
   const active = useEditorState({
     editor,

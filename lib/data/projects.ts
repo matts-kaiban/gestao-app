@@ -1,6 +1,7 @@
 import type { Database } from "@/lib/supabase/database.types";
 import { projectProgress, type ProgressTask } from "@/lib/domain/progress";
 import type { DomainStage, DomainTask, Weight } from "@/lib/domain/types";
+import { deleteWithAttachmentFiles } from "./attachments";
 import {
   check,
   must,
@@ -244,6 +245,16 @@ export async function createProjectLink(
 
 export async function deleteProjectLink(sb: Sb, id: string): Promise<void> {
   check(await sb.from("project_links").delete().eq("id", id));
+}
+
+/**
+ * Apaga o projeto: etapas, tarefas, links e notas caem em cascata no banco, e
+ * os arquivos anexados às tarefas saem do Storage.
+ */
+export async function deleteProject(sb: Sb, id: string): Promise<void> {
+  await deleteWithAttachmentFiles(sb, { projectId: id }, async () =>
+    check(await sb.from("projects").delete().eq("id", id)),
+  );
 }
 
 /**

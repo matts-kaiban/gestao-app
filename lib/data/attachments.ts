@@ -143,17 +143,88 @@ export async function getAttachmentUrl(
   return data.signedUrl;
 }
 
-/** Apaga o anexo: primeiro o arquivo no Storage (se houver), depois a linha. */
+/**
+ * Apaga o anexo: primeiro a linha, depois o arquivo no Storage (se houver).
+ * Se o Storage falhar, sobra só um arquivo órfão (avisado no console), nunca
+ * uma linha apontando para um arquivo que não existe.
+ */
 export async function removeAttachment(
   sb: Sb,
   row: Pick<AttachmentRow, "id" | "kind" | "storage_path_or_url">,
 ): Promise<void> {
-  if (row.kind === "file") {
-    check(
-      await sb.storage
-        .from(ATTACHMENTS_BUCKET)
-        .remove([row.storage_path_or_url]),
-    );
-  }
   check(await sb.from("attachments").delete().eq("id", row.id));
+  if (row.kind === "file")
+    await removeStorageObjects(sb, [row.storage_path_or_url]);
+}
+
+/** Tarefas cujos arquivos anexados serão apagados junto (tarefa, etapa ou projeto). */
+export type AttachmentOwner =
+  | { taskId: string }
+  | { stageId: string }
+  | { projectId: string };
+
+const PATH_PAGE_SIZE = 500;
+const REMOVE_BATCH_SIZE = 100;
+
+/**
+ * Caminhos no Storage dos arquivos anexados às tarefas do dono dado. Lido
+ * antes de apagar: a cascata do banco leva as linhas, mas não os arquivos.
+ */
+export async function listAttachmentFilePaths(
+  sb: Sb,
+  owner: AttachmentOwner,
+): Promise<string[]> {
+  const paths: string[] = [];
+  for (let from = 0; ; from += PATH_PAGE_SIZE) {
+    let query = sb
+      .from("attachments")
+      .select("storage_path_or_url, tasks!inner(id)")
+      .eq("kind", "file");
+    if ("taskId" in owner) query = query.eq("task_id", owner.taskId);
+    else if ("stageId" in owner)
+      query = query.eq("tasks.stage_id", owner.stageId);
+    else query = query.eq("tasks.project_id", owner.projectId);
+    const rows = must(
+      await query.order("id").range(from, from + PATH_PAGE_SIZE - 1),
+    ) as unknown as { storage_path_or_url: string }[];
+    paths.push(...rows.map((r) => r.storage_path_or_url));
+    if (rows.length < PATH_PAGE_SIZE) return paths;
+  }
+}
+
+/**
+ * Apaga arquivos do bucket depois que as linhas já saíram do banco. Falha só
+ * vira aviso no console: o que importava (o banco) já deu certo.
+ */
+export async function removeStorageObjects(
+  sb: Sb,
+  paths: string[],
+): Promise<void> {
+  for (let i = 0; i < paths.length; i += REMOVE_BATCH_SIZE) {
+    const batch = paths.slice(i, i + REMOVE_BATCH_SIZE);
+    try {
+      const { error } = await sb.storage.from(ATTACHMENTS_BUCKET).remove(batch);
+      if (error) throw error;
+    } catch (error) {
+      console.warn(
+        `[anexos] Não foi possível apagar ${batch.length} arquivo(s) do Storage; ficaram órfãos.`,
+        batch,
+        error,
+      );
+    }
+  }
+}
+
+/**
+ * Apaga linhas com cascata para tarefas (`deleteRows`) e, se der certo, os
+ * arquivos anexados a elas no Storage.
+ */
+export async function deleteWithAttachmentFiles(
+  sb: Sb,
+  owner: AttachmentOwner,
+  deleteRows: () => Promise<void>,
+): Promise<void> {
+  const paths = await listAttachmentFilePaths(sb, owner);
+  await deleteRows();
+  await removeStorageObjects(sb, paths);
 }

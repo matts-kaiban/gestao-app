@@ -76,6 +76,57 @@ test.describe("detalhe da tarefa", () => {
     await expect(sheet(page)).toHaveCount(0);
   });
 
+  test("fechar com Esc logo depois de digitar não perde título nem descrição", async ({
+    page,
+    seedClient,
+  }) => {
+    const projectId = await createProjectFromStructure(
+      seedClient,
+      {
+        name: `Detalhe Esc ${uid()}`,
+        stages: [
+          { name: "Etapa A", tasks: [{ title: "Título antigo", weight: 1 }] },
+        ],
+      },
+      "user",
+    );
+    const taskId = (await getProjectBundle(seedClient, projectId)).tasks[0].id;
+    const openTask = (title: string) =>
+      page
+        .getByRole("button", { name: `Abrir detalhes de ${title}` })
+        .click({ timeout: NAVIGATION_TIMEOUT });
+
+    await page.goto(`/projetos/${projectId}`);
+
+    // Título: digita e fecha com Esc sem sair do campo.
+    await openTask("Título antigo");
+    await sheet(page).getByLabel("Título").fill("Título novo");
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    await expect
+      .poll(async () => (await getTaskDetail(seedClient, taskId)).title)
+      .toBe("Título novo");
+    await openTask("Título novo");
+    await expect(sheet(page).getByLabel("Título")).toHaveValue("Título novo");
+
+    // Descrição: digita e fecha na hora, antes do debounce.
+    await sheet(page).getByRole("textbox", { name: "Descrição" }).click();
+    await page.keyboard.type("Escrito e fechado na hora");
+    await page.keyboard.press("Escape");
+    await expect(sheet(page)).toHaveCount(0);
+    await expect
+      .poll(
+        async () => (await getTaskDetail(seedClient, taskId)).descriptionText,
+      )
+      .toBe("Escrito e fechado na hora");
+
+    await page.reload();
+    await openTask("Título novo");
+    await expect(
+      sheet(page).getByRole("textbox", { name: "Descrição" }),
+    ).toHaveText("Escrito e fechado na hora");
+  });
+
   test("abre pelo card do kanban, muda status e anexa um link", async ({
     page,
     seedClient,

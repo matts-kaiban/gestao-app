@@ -28,3 +28,11 @@ export const queryKeys = {
     all: ["categories"] as const,
   },
 };
+
+/**
+ * Escopo de mutação do TanStack Query: as alterações da mesma tarefa no
+ * detalhe rodam uma de cada vez, na ordem em que foram pedidas.
+ */
+export function taskDetailScope(taskId: string): { id: string } {
+  return { id: `task-detail-${taskId}` };
+}
