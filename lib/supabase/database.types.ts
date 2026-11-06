@@ -1,0 +1,905 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      ai_suggestions: {
+        Row: {
+          created_at: string;
+          final_json: Json | null;
+          id: string;
+          inbox_item_id: string | null;
+          input_json: NonNullable<Json>;
+          input_tokens: number;
+          kind: string;
+          model: string;
+          output_json: NonNullable<Json>;
+          output_tokens: number;
+          project_id: string | null;
+          provider: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          final_json?: Json | null;
+          id?: string;
+          inbox_item_id?: string | null;
+          input_json: NonNullable<Json>;
+          input_tokens?: number;
+          kind: string;
+          model: string;
+          output_json: NonNullable<Json>;
+          output_tokens?: number;
+          project_id?: string | null;
+          provider: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          final_json?: Json | null;
+          id?: string;
+          inbox_item_id?: string | null;
+          input_json?: NonNullable<Json>;
+          input_tokens?: number;
+          kind?: string;
+          model?: string;
+          output_json?: NonNullable<Json>;
+          output_tokens?: number;
+          project_id?: string | null;
+          provider?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ai_suggestions_inbox_item_id_fkey";
+            columns: ["inbox_item_id"];
+            isOneToOne: false;
+            referencedRelation: "inbox_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ai_suggestions_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      attachments: {
+        Row: {
+          created_at: string;
+          id: string;
+          kind: string;
+          mime: string | null;
+          name: string;
+          size: number | null;
+          storage_path_or_url: string;
+          task_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          kind: string;
+          mime?: string | null;
+          name: string;
+          size?: number | null;
+          storage_path_or_url: string;
+          task_id: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          mime?: string | null;
+          name?: string;
+          size?: number | null;
+          storage_path_or_url?: string;
+          task_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attachments_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      categories: {
+        Row: {
+          color: string | null;
+          id: string;
+          name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          id?: string;
+          name: string;
+          user_id?: string;
+        };
+        Update: {
+          color?: string | null;
+          id?: string;
+          name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      inbox_items: {
+        Row: {
+          created_at: string;
+          fts: unknown;
+          id: string;
+          processed_at: string | null;
+          result_id: string | null;
+          result_type: string | null;
+          source: string;
+          status: string;
+          text: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          fts?: never;
+          id?: string;
+          processed_at?: string | null;
+          result_id?: string | null;
+          result_type?: string | null;
+          source?: string;
+          status?: string;
+          text: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          fts?: never;
+          id?: string;
+          processed_at?: string | null;
+          result_id?: string | null;
+          result_type?: string | null;
+          source?: string;
+          status?: string;
+          text?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      next_task_overrides: {
+        Row: {
+          project_id: string;
+          task_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          project_id: string;
+          task_id: string;
+          user_id?: string;
+        };
+        Update: {
+          project_id?: string;
+          task_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "next_task_overrides_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: true;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "next_task_overrides_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      project_links: {
+        Row: {
+          id: string;
+          label: string | null;
+          position: number;
+          project_id: string;
+          url: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          label?: string | null;
+          position?: number;
+          project_id: string;
+          url: string;
+          user_id?: string;
+        };
+        Update: {
+          id?: string;
+          label?: string | null;
+          position?: number;
+          project_id?: string;
+          url?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_links_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      projects: {
+        Row: {
+          ai_disabled: boolean;
+          category_id: string | null;
+          color: string | null;
+          completed_at: string | null;
+          created_at: string;
+          deadline: string | null;
+          description: string | null;
+          fts: unknown;
+          id: string;
+          name: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_disabled?: boolean;
+          category_id?: string | null;
+          color?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          deadline?: string | null;
+          description?: string | null;
+          fts?: never;
+          id?: string;
+          name: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          ai_disabled?: boolean;
+          category_id?: string | null;
+          color?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          deadline?: string | null;
+          description?: string | null;
+          fts?: never;
+          id?: string;
+          name?: string;
+          status?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "projects_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      resume_notes: {
+        Row: {
+          created_at: string;
+          id: string;
+          next_task_id: string | null;
+          project_id: string;
+          session_id: string | null;
+          text: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          next_task_id?: string | null;
+          project_id: string;
+          session_id?: string | null;
+          text: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          next_task_id?: string | null;
+          project_id?: string;
+          session_id?: string | null;
+          text?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "resume_notes_next_task_id_fkey";
+            columns: ["next_task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resume_notes_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "resume_notes_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "work_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      settings: {
+        Row: {
+          key: string;
+          user_id: string;
+          value_json: Json | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          user_id?: string;
+          value_json?: Json | null;
+        };
+        Update: {
+          key?: string;
+          user_id?: string;
+          value_json?: Json | null;
+        };
+        Relationships: [];
+      };
+      stages: {
+        Row: {
+          est_end: string | null;
+          est_start: string | null;
+          est_weeks: number | null;
+          id: string;
+          name: string;
+          position: number;
+          project_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          est_end?: string | null;
+          est_start?: string | null;
+          est_weeks?: number | null;
+          id?: string;
+          name: string;
+          position?: number;
+          project_id: string;
+          user_id?: string;
+        };
+        Update: {
+          est_end?: string | null;
+          est_start?: string | null;
+          est_weeks?: number | null;
+          id?: string;
+          name?: string;
+          position?: number;
+          project_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stages_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tags: {
+        Row: {
+          color: string | null;
+          id: string;
+          name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string | null;
+          id?: string;
+          name: string;
+          user_id?: string;
+        };
+        Update: {
+          color?: string | null;
+          id?: string;
+          name?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      task_completions: {
+        Row: {
+          completed_at: string;
+          date: string;
+          id: string;
+          task_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string;
+          date: string;
+          id?: string;
+          task_id: string;
+          user_id?: string;
+        };
+        Update: {
+          completed_at?: string;
+          date?: string;
+          id?: string;
+          task_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_completions_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      task_events: {
+        Row: {
+          at: string;
+          from_json: Json | null;
+          id: string;
+          project_id: string | null;
+          task_id: string;
+          to_json: Json | null;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          from_json?: Json | null;
+          id?: string;
+          project_id?: string | null;
+          task_id: string;
+          to_json?: Json | null;
+          type: string;
+          user_id?: string;
+        };
+        Update: {
+          at?: string;
+          from_json?: Json | null;
+          id?: string;
+          project_id?: string | null;
+          task_id?: string;
+          to_json?: Json | null;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      task_tags: {
+        Row: {
+          tag_id: string;
+          task_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          tag_id: string;
+          task_id: string;
+          user_id?: string;
+        };
+        Update: {
+          tag_id?: string;
+          task_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_tags_tag_id_fkey";
+            columns: ["tag_id"];
+            isOneToOne: false;
+            referencedRelation: "tags";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_tags_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: {
+          ai_suggestion_id: string | null;
+          completed_at: string | null;
+          created_at: string;
+          description_json: Json | null;
+          description_text: string | null;
+          due_date: string | null;
+          fts: unknown;
+          id: string;
+          origin: string;
+          position: number;
+          project_id: string | null;
+          recurrence: Json | null;
+          stage_id: string | null;
+          status: string;
+          title: string;
+          user_id: string;
+          waiting_on: string | null;
+          weight: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_suggestion_id?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          description_json?: Json | null;
+          description_text?: string | null;
+          due_date?: string | null;
+          fts?: never;
+          id?: string;
+          origin?: string;
+          position?: number;
+          project_id?: string | null;
+          recurrence?: Json | null;
+          stage_id?: string | null;
+          status?: string;
+          title: string;
+          user_id?: string;
+          waiting_on?: string | null;
+          weight?: number;
+        };
+        Update: {
+          ai_suggestion_id?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          description_json?: Json | null;
+          description_text?: string | null;
+          due_date?: string | null;
+          fts?: never;
+          id?: string;
+          origin?: string;
+          position?: number;
+          project_id?: string | null;
+          recurrence?: Json | null;
+          stage_id?: string | null;
+          status?: string;
+          title?: string;
+          user_id?: string;
+          waiting_on?: string | null;
+          weight?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_ai_suggestion_id_fkey";
+            columns: ["ai_suggestion_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_suggestions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tasks_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "stages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      templates: {
+        Row: {
+          category_id: string | null;
+          created_at: string;
+          id: string;
+          name: string;
+          structure_json: NonNullable<Json>;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name: string;
+          structure_json: NonNullable<Json>;
+          user_id?: string;
+        };
+        Update: {
+          category_id?: string | null;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          structure_json?: NonNullable<Json>;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "templates_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      today_hidden: {
+        Row: {
+          date: string;
+          project_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          date: string;
+          project_id: string;
+          user_id?: string;
+        };
+        Update: {
+          date?: string;
+          project_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "today_hidden_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      work_sessions: {
+        Row: {
+          ended_at: string | null;
+          id: string;
+          last_activity_at: string;
+          project_id: string;
+          started_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ended_at?: string | null;
+          id?: string;
+          last_activity_at?: string;
+          project_id: string;
+          started_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          ended_at?: string | null;
+          id?: string;
+          last_activity_at?: string;
+          project_id?: string;
+          started_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "work_sessions_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      build_search_query: {
+        Args: { mode: string; q: string };
+        Returns: unknown;
+      };
+      search_all: {
+        Args: { q: string };
+        Returns: {
+          id: string;
+          kind: string;
+          rank: number;
+          title: string;
+        }[];
+      };
+      similar_projects: {
+        Args: { category: string; lim: number; q: string };
+        Returns: {
+          ai_disabled: boolean;
+          category_id: string | null;
+          color: string | null;
+          completed_at: string | null;
+          created_at: string;
+          deadline: string | null;
+          description: string | null;
+          fts: unknown;
+          id: string;
+          name: string;
+          status: string;
+          updated_at: string;
+          user_id: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "projects";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<
+  keyof Database,
+  "public"
+>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals;
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const;
