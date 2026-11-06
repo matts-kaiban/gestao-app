@@ -19,11 +19,29 @@ export function normalizeLinkUrl(input: string): string | null {
   return url.toString();
 }
 
+/**
+ * Guarda da renderização: o `href` só sai para endereço absoluto http(s), já no
+ * formato canônico do parser de URL (o mesmo que o navegador usa). Qualquer
+ * outra coisa (`javascript:`, `data:`, relativo, lixo) devolve null e o link é
+ * mostrado como texto, venha de onde vier a linha do banco.
+ */
+export function safeLinkHref(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  return parsed.protocol === "http:" || parsed.protocol === "https:"
+    ? parsed.href
+    : null;
+}
+
 /** Texto do link: o nome dado ou, sem nome, o domínio (sem `www.`). */
 export function linkLabel(link: { url: string; label: string | null }): string {
   if (link.label?.trim()) return link.label.trim();
   try {
-    return new URL(link.url).hostname.replace(/^www\./, "");
+    return new URL(link.url).hostname.replace(/^www\./, "") || link.url;
   } catch {
     return link.url;
   }

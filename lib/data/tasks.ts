@@ -143,8 +143,10 @@ export async function deleteTask(sb: Sb, id: string): Promise<void> {
 }
 
 /**
- * Move a tarefa para outra etapa do mesmo projeto e grava a ordem final da
- * etapa de destino (`orderedIds` já inclui a tarefa movida).
+ * Move a tarefa para outra etapa do mesmo projeto numa única transação (função
+ * `move_task`, migração 0007): a etapa de destino fica na ordem de
+ * `orderedIds` (que já inclui a tarefa movida) e a de origem é renumerada sem
+ * buracos. Etapa de outro projeto ou de outro usuário lança erro e nada muda.
  */
 export async function moveTaskToStage(
   sb: Sb,
@@ -152,11 +154,13 @@ export async function moveTaskToStage(
   stageId: string,
   orderedIds: string[],
 ): Promise<void> {
-  const position = Math.max(orderedIds.indexOf(id), 0);
   check(
-    await sb.from("tasks").update({ stage_id: stageId, position }).eq("id", id),
+    await sb.rpc("move_task", {
+      p_task_id: id,
+      p_stage_id: stageId,
+      p_ordered_ids: orderedIds,
+    }),
   );
-  await reorderTasks(sb, stageId, orderedIds);
 }
 
 /** Grava `position` = índice na ordem dada, dentro da etapa. */

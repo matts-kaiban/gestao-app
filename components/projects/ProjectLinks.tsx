@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { useProjectLinkMutation } from "@/lib/data/hooks";
 import type { ProjectLinkRow } from "@/lib/data/mappers";
-import { linkLabel, normalizeLinkUrl } from "@/lib/domain/links";
+import { linkLabel, normalizeLinkUrl, safeLinkHref } from "@/lib/domain/links";
 
 type ProjectLinksProps = { projectId: string; links: ProjectLinkRow[] };
 
@@ -30,20 +30,32 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
         <ul className="flex flex-wrap gap-2">
           {links.map((link) => {
             const label = linkLabel(link);
+            // Só http(s) vira âncora; o resto aparece como texto, sem clique.
+            const href = safeLinkHref(link.url);
             return (
               <li
                 key={link.id}
                 className="inline-flex h-8 max-w-full items-center rounded-m3-sm border border-outline-variant text-label-l text-on-surface"
               >
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="state-layer inline-flex h-full min-w-0 items-center gap-2 rounded-l-m3-sm pr-2 pl-2"
-                >
-                  <Icon name="link" size={20} className="text-primary" />
-                  <span className="truncate">{label}</span>
-                </a>
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="state-layer inline-flex h-full min-w-0 items-center gap-2 rounded-l-m3-sm pr-2 pl-2"
+                  >
+                    <Icon name="link" size={20} className="text-primary" />
+                    <span className="truncate">{label}</span>
+                  </a>
+                ) : (
+                  <span
+                    title="Endereço inválido: só links http(s) abrem"
+                    className="inline-flex h-full min-w-0 items-center gap-2 pr-2 pl-2 text-on-surface-variant"
+                  >
+                    <Icon name="warning" size={20} />
+                    <span className="truncate">{label}</span>
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label={`Remover link ${label}`}

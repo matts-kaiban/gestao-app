@@ -738,6 +738,14 @@ export type Database = {
         Args: { mode: string; q: string };
         Returns: unknown;
       };
+      move_task: {
+        Args: {
+          p_ordered_ids: string[];
+          p_stage_id: string;
+          p_task_id: string;
+        };
+        Returns: undefined;
+      };
       search_all: {
         Args: { q: string };
         Returns: {
