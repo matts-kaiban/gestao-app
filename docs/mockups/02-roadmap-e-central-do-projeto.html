@@ -1,0 +1,141 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup</title><style>body{background:#f5f5f7;margin:0;padding:24px;font-family:Inter,system-ui,sans-serif;color:#1d1d24}h2{margin:0 0 4px}.subtitle{color:#6b6b78;margin:0 0 8px}</style></head><body><style>
+  .mk{font-family:Inter,system-ui,sans-serif;color:#1d1d24;background:#fff;border:1px solid #e3e3ea;border-radius:14px;padding:20px;margin:16px 0 28px}
+  .mk h4{margin:0 0 4px;font-size:16px}
+  .mk .sub{color:#6b6b78;font-size:12px;margin-bottom:16px}
+  .ic{width:14px;height:14px;display:inline-block;vertical-align:-2px}
+  .rm{display:grid;grid-template-columns:190px repeat(5,1fr);font-size:12px;position:relative}
+  .rm .hd{font-weight:600;color:#6b6b78;padding:6px 8px;border-bottom:1px solid #e3e3ea;text-align:center}
+  .rm .hd:first-child{text-align:left}
+  .row{display:contents}
+  .lbl{padding:10px 8px;border-bottom:1px solid #f0f0f4;cursor:pointer}
+  .lbl b{display:block;font-size:13px}
+  .lbl.sel{background:#f4f0ff;border-left:3px solid #7c3aed}
+  .lbl .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:99px;margin-top:3px}
+  .tag.pri{background:#7c3aed;color:#fff}
+  .tag.bg{background:#ececf2;color:#6b6b78}
+  .track{grid-column:2 / span 5;position:relative;border-bottom:1px solid #f0f0f4;min-height:66px}
+  .bar{position:absolute;height:22px;border-radius:6px;font-size:11px;color:#fff;padding:0 8px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+  .bar .ic{width:12px;height:12px}
+  .bar.dim{opacity:.45}
+  .ms{position:absolute;top:-4px;width:2px;bottom:-4px;border-left:2px dashed #1d1d24}
+  .ms span{position:absolute;top:-16px;left:4px;font-size:10px;font-weight:600;white-space:nowrap}
+  .today{position:absolute;top:28px;bottom:0;border-left:2px dashed #e11d48;z-index:3}
+  .today span{position:absolute;top:-2px;left:4px;font-size:10px;color:#e11d48;font-weight:600}
+  .click{font-size:11px;color:#7c3aed;margin-top:8px}
+  /* central do projeto */
+  .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+  .ph h3{margin:0;font-size:20px}
+  .ph .tag{font-size:10px;padding:2px 8px;border-radius:99px;background:#7c3aed;color:#fff}
+  .big{font-size:28px;font-weight:700;color:#7c3aed;text-align:right;line-height:1}
+  .big small{display:block;font-size:11px;font-weight:500;color:#6b6b78;margin-top:4px}
+  .resume{background:#f4f0ff;border:1px solid #ddd0fb;border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+  .resume .lb{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#7c3aed}
+  .resume p{margin:4px 0 0;font-size:13px}
+  .resume .when{font-size:11px;color:#6b6b78;margin-top:4px}
+  .go{background:#7c3aed;color:#fff;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:600;display:flex;gap:6px;align-items:center;white-space:nowrap}
+  .go .ic{color:#fff}
+  .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+  .box{border:1px solid #e3e3ea;border-radius:12px;padding:14px}
+  .box .t{font-size:12px;font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between}
+  .box .t span{font-weight:400;color:#6b6b78}
+  .stats{display:flex;gap:24px;margin-bottom:10px;font-size:11px;color:#6b6b78}
+  .stats b{display:block;font-size:18px;color:#1d1d24}
+  .heat{display:grid;grid-template-rows:repeat(7,10px);grid-auto-flow:column;grid-auto-columns:10px;gap:3px}
+  .heat i{border-radius:2px;background:#ececf2}
+  .heat i.l1{background:#d8c8fb}.heat i.l2{background:#a782f3}.heat i.l3{background:#7c3aed}
+  .steps{list-style:none;margin:0;padding:0;font-size:12px}
+  .steps li{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0f4}
+  .steps li:last-child{border:0}
+  .steps .ic{color:#16a34a}
+  .steps .o{width:12px;height:12px;border:2px solid #c8c8d2;border-radius:50%;flex:none}
+  .steps .cur .o{border-color:#7c3aed;background:#7c3aed}
+  .steps .pct{margin-left:auto;color:#6b6b78;font-size:11px}
+  .links{margin-top:14px;font-size:12px;color:#6b6b78}
+  .links span{display:inline-block;border:1px solid #e3e3ea;border-radius:8px;padding:3px 8px;margin:4px 4px 0 0;color:#1d1d24}
+</style>
+
+<h2>Mockup 2: Roadmap limpo + Central do projeto</h2>
+<p class="subtitle">O roadmap fica só com as barras. Ponto de retomada e habit tracker aparecem quando você clica no projeto.</p>
+
+<div class="mk">
+  <h4>Roadmap</h4>
+  <div class="sub">Visão do que está andando em paralelo.</div>
+  <div class="rm">
+    <div class="hd">Projeto</div><div class="hd">Out</div><div class="hd">Nov</div><div class="hd">Dez</div><div class="hd">Jan</div><div class="hd">Fev</div>
+    <div class="row">
+      <div class="lbl sel"><b>App de projetos</b><span class="tag pri">Prioridade da semana</span></div>
+      <div class="track">
+        <div class="bar" style="left:2%;width:24%;top:8px;background:#7c3aed"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Discovery e design</div>
+        <div class="bar" style="left:14%;width:14.5%;top:36px;background:#7c3aed">Construção MVP · 68%</div>
+        <div class="bar dim" style="left:29.5%;width:30%;top:36px;background:#7c3aed">Versão 1.0</div>
+        <div class="ms" style="left:28.8%"><span>MVP · 13/11</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="lbl"><b>Freela: LP Cliente X</b><span class="tag bg">Segundo plano</span></div>
+      <div class="track">
+        <div class="bar" style="left:10%;width:12%;top:8px;background:#0ea5e9"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Referências</div>
+        <div class="bar" style="left:20%;width:18%;top:36px;background:#0ea5e9">Wireframe → Figma · 40%</div>
+        <div class="bar dim" style="left:38%;width:10%;top:8px;background:#0ea5e9">Entrega</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="lbl"><b>Estudo: Design Systems</b><span class="tag bg">Hábito · 3x/semana</span></div>
+      <div class="track">
+        <div class="bar" style="left:2%;width:58%;top:22px;background:#16a34a">Trilha DS Itaú · 4 de 12 aulas</div>
+      </div>
+    </div>
+    <div class="today" style="left:calc(190px + (100% - 190px) * 0.24)"><span>Hoje</span></div>
+  </div>
+  <div class="click">↓ Clicou em "App de projetos": abre a central do projeto</div>
+</div>
+
+<div class="mk">
+  <div class="ph">
+    <div><h3>App de projetos</h3><div class="sub" style="margin:6px 0 0"><span class="tag">Prioridade da semana</span> &nbsp;Meta: MVP até 13/11</div></div>
+    <div class="big">68%<small>11 de 16 tarefas</small></div>
+  </div>
+
+  <div class="resume">
+    <div>
+      <div class="lb">Onde você parou</div>
+      <p>Tela de roadmap pronta. Falta o arrastar das barras e salvar as datas.</p>
+      <div class="when">Nota deixada ontem, 18:40 · próxima tarefa: "Drag & drop no roadmap"</div>
+    </div>
+    <div class="go"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M5 4.99998C4.9999 4.64807 5.09265 4.30237 5.26888 3.99777C5.44512 3.69318 5.69861 3.44047 6.00375 3.26518C6.30889 3.08988 6.65488 2.99821 7.00679 2.9994C7.3587 3.0006 7.70406 3.09462 8.008 3.27198L20.005 10.27C20.3078 10.4457 20.5591 10.6977 20.7339 11.001C20.9088 11.3042 21.0009 11.6481 21.0012 11.9981C21.0015 12.3482 20.91 12.6922 20.7357 12.9957C20.5614 13.2993 20.3105 13.5518 20.008 13.728L8.008 20.728C7.70406 20.9053 7.3587 20.9994 7.00679 21.0006C6.65488 21.0018 6.30889 20.9101 6.00375 20.7348C5.69861 20.5595 5.44512 20.3068 5.26888 20.0022C5.09265 19.6976 4.9999 19.3519 5 19V4.99998Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Continuar</div>
+  </div>
+
+  <div class="cols">
+    <div class="box">
+      <div class="t">Dias de dedicação <span>últimos 6 meses</span></div>
+      <div class="stats"><div><b>4</b>dias seguidos</div><div><b>9</b>recorde</div><div><b>38</b>dias no total</div></div>
+      <div class="heat" id="heat"></div>
+    </div>
+    <div class="box">
+      <div class="t">Etapas <span>macro</span></div>
+      <ul class="steps">
+        <li><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Discovery e design<span class="pct">100%</span></li>
+        <li class="cur"><span class="o"></span>Construção do MVP<span class="pct">68%</span></li>
+        <li><span class="o"></span>Testes de uso<span class="pct">0%</span></li>
+        <li><span class="o"></span>Versão 1.0<span class="pct">0%</span></li>
+      </ul>
+      <div class="links">Links de apoio<br><span>Figma</span><span>Drive</span><span>Repositório</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var h=document.getElementById('heat'); if(!h) return;
+  var total=26*7, html='';
+  for(var i=0;i<total;i++){
+    var c='';
+    if(i>total-70){ var r=(Math.sin(i*12.9898)*43758.5453)%1; r=Math.abs(r);
+      c = r>0.75?'l3':r>0.5?'l2':r>0.3?'l1':''; }
+    if(i>total-4) c='l3';
+    html+='<i class="'+c+'"></i>';
+  }
+  h.innerHTML=html;
+})();
+</script>
+</body></html>

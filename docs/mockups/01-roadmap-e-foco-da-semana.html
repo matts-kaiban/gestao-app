@@ -1,0 +1,141 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup</title><style>body{background:#f5f5f7;margin:0;padding:24px;font-family:Inter,system-ui,sans-serif;color:#1d1d24}h2{margin:0 0 4px}.subtitle{color:#6b6b78;margin:0 0 8px}</style></head><body><style>
+  .mk{font-family:Inter,system-ui,sans-serif;color:#1d1d24;background:#fff;border:1px solid #e3e3ea;border-radius:14px;padding:20px;margin:16px 0 28px}
+  .mk h4{margin:0 0 4px;font-size:16px}
+  .mk .sub{color:#6b6b78;font-size:12px;margin-bottom:16px}
+  .ic{width:14px;height:14px;display:inline-block;vertical-align:-2px}
+  /* roadmap */
+  .rm{display:grid;grid-template-columns:230px repeat(5,1fr);font-size:12px;position:relative}
+  .rm .hd{font-weight:600;color:#6b6b78;padding:6px 8px;border-bottom:1px solid #e3e3ea;text-align:center}
+  .rm .hd:first-child{text-align:left}
+  .row{display:contents}
+  .lbl{padding:10px 8px;border-bottom:1px solid #f0f0f4}
+  .lbl b{display:block;font-size:13px}
+  .lbl .tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:99px;margin-top:3px}
+  .tag.pri{background:#7c3aed;color:#fff}
+  .tag.bg{background:#ececf2;color:#6b6b78}
+  .resume{font-size:11px;color:#6b6b78;margin-top:4px;display:flex;gap:4px;align-items:flex-start}
+  .resume .ic{color:#7c3aed;flex:none;margin-top:1px}
+  .dots{display:flex;gap:2px;margin-top:5px}
+  .dots i{width:7px;height:7px;border-radius:2px;background:#ececf2}
+  .dots i.on{background:var(--c)}
+  .track{grid-column:2 / span 5;position:relative;border-bottom:1px solid #f0f0f4;min-height:78px}
+  .bar{position:absolute;height:22px;border-radius:6px;font-size:11px;color:#fff;padding:0 8px;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+  .bar .ic{width:12px;height:12px}
+  .bar.dim{opacity:.45}
+  .ms{position:absolute;top:-4px;width:2px;bottom:-4px;border-left:2px dashed #1d1d24}
+  .ms span{position:absolute;top:-16px;left:4px;font-size:10px;font-weight:600;white-space:nowrap}
+  .today{position:absolute;top:28px;bottom:0;border-left:2px dashed #e11d48;z-index:3}
+  .today span{position:absolute;top:-2px;left:4px;font-size:10px;color:#e11d48;font-weight:600}
+  /* foco */
+  .wk{display:grid;grid-template-columns:repeat(3,1fr) 1fr;gap:12px}
+  .slot{border:1px solid #e3e3ea;border-radius:12px;padding:14px;font-size:12px;display:flex;flex-direction:column;gap:8px}
+  .slot .proj{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+  .slot b{font-size:14px}
+  .pb{height:6px;border-radius:99px;background:#ececf2;overflow:hidden}
+  .pb i{display:block;height:100%;background:var(--c)}
+  .meta{display:flex;justify-content:space-between;color:#6b6b78;font-size:11px}
+  .weight{font-size:10px;padding:1px 6px;border-radius:99px;background:#f4f0ff;color:#7c3aed;align-self:flex-start}
+  .slot.new{border:2px dashed #f59e0b;background:#fffbeb}
+  .alert{display:flex;gap:8px;color:#92400e;font-size:12px}
+  .alert .ic{color:#d97706;width:18px;height:18px;flex:none}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+  .btns span{font-size:11px;padding:4px 8px;border-radius:8px;border:1px solid #f0c36d;background:#fff}
+  .cap{background:#f7f7fa;border-radius:10px;padding:10px 12px;font-size:12px;color:#4b4b57;margin-top:14px;display:flex;justify-content:space-between}
+  .cap b{color:#1d1d24}
+</style>
+
+<h2>Mockup 1: Roadmap + Painel de foco da semana</h2>
+<p class="subtitle">Rascunho de estrutura, não de visual final. Dados fictícios, com "hoje" em 06/11.</p>
+
+<!-- ROADMAP -->
+<div class="mk">
+  <h4>Roadmap: tudo que está em andamento</h4>
+  <div class="sub">Cada linha é um projeto complexo. A prioridade da semana fica em destaque e os demais seguem em segundo plano, com o ponto de retomada guardado.</div>
+
+  <div class="rm">
+    <div class="hd">Projeto</div><div class="hd">Out</div><div class="hd">Nov</div><div class="hd">Dez</div><div class="hd">Jan</div><div class="hd">Fev</div>
+
+    <!-- App -->
+    <div class="row">
+      <div class="lbl" style="--c:#7c3aed">
+        <b>App de projetos</b><span class="tag pri">Prioridade da semana</span>
+        <div class="resume"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M5 4.99998C4.9999 4.64807 5.09265 4.30237 5.26888 3.99777C5.44512 3.69318 5.69861 3.44047 6.00375 3.26518C6.30889 3.08988 6.65488 2.99821 7.00679 2.9994C7.3587 3.0006 7.70406 3.09462 8.008 3.27198L20.005 10.27C20.3078 10.4457 20.5591 10.6977 20.7339 11.001C20.9088 11.3042 21.0009 11.6481 21.0012 11.9981C21.0015 12.3482 20.91 12.6922 20.7357 12.9957C20.5614 13.2993 20.3105 13.5518 20.008 13.728L8.008 20.728C7.70406 20.9053 7.3587 20.9994 7.00679 21.0006C6.65488 21.0018 6.30889 20.9101 6.00375 20.7348C5.69861 20.5595 5.44512 20.3068 5.26888 20.0022C5.09265 19.6976 4.9999 19.3519 5 19V4.99998Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Parou em: tela de roadmap, falta o arrastar das barras · ontem</div>
+        <div class="dots"><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      </div>
+      <div class="track">
+        <div class="bar" style="left:2%;width:24%;top:10px;background:#7c3aed"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Discovery e design</div>
+        <div class="bar" style="left:14%;width:14.5%;top:40px;background:#7c3aed">Construção MVP · 68%</div>
+        <div class="bar dim" style="left:29.5%;width:30%;top:40px;background:#7c3aed">Versão 1.0</div>
+        <div class="ms" style="left:28.8%"><span>MVP · 13/11</span></div>
+      </div>
+    </div>
+
+    <!-- Freela -->
+    <div class="row">
+      <div class="lbl" style="--c:#0ea5e9">
+        <b>Freela: LP Cliente X</b><span class="tag bg">Segundo plano</span>
+        <div class="resume"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M5 4.99998C4.9999 4.64807 5.09265 4.30237 5.26888 3.99777C5.44512 3.69318 5.69861 3.44047 6.00375 3.26518C6.30889 3.08988 6.65488 2.99821 7.00679 2.9994C7.3587 3.0006 7.70406 3.09462 8.008 3.27198L20.005 10.27C20.3078 10.4457 20.5591 10.6977 20.7339 11.001C20.9088 11.3042 21.0009 11.6481 21.0012 11.9981C21.0015 12.3482 20.91 12.6922 20.7357 12.9957C20.5614 13.2993 20.3105 13.5518 20.008 13.728L8.008 20.728C7.70406 20.9053 7.3587 20.9994 7.00679 21.0006C6.65488 21.0018 6.30889 20.9101 6.00375 20.7348C5.69861 20.5595 5.44512 20.3068 5.26888 20.0022C5.09265 19.6976 4.9999 19.3519 5 19V4.99998Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Parou em: wireframe da home, falta seção de preços · há 4 dias</div>
+        <div class="dots"><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="track">
+        <div class="bar" style="left:10%;width:12%;top:10px;background:#0ea5e9"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M9 12L11 14L15 10M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Referências</div>
+        <div class="bar" style="left:20%;width:18%;top:40px;background:#0ea5e9">Wireframe → Figma · 40%</div>
+        <div class="bar dim" style="left:38%;width:10%;top:10px;background:#0ea5e9">Entrega</div>
+      </div>
+    </div>
+
+    <!-- Estudo -->
+    <div class="row">
+      <div class="lbl" style="--c:#16a34a">
+        <b>Estudo: Design Systems</b><span class="tag bg">Hábito · 3x/semana</span>
+        <div class="resume"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M5 4.99998C4.9999 4.64807 5.09265 4.30237 5.26888 3.99777C5.44512 3.69318 5.69861 3.44047 6.00375 3.26518C6.30889 3.08988 6.65488 2.99821 7.00679 2.9994C7.3587 3.0006 7.70406 3.09462 8.008 3.27198L20.005 10.27C20.3078 10.4457 20.5591 10.6977 20.7339 11.001C20.9088 11.3042 21.0009 11.6481 21.0012 11.9981C21.0015 12.3482 20.91 12.6922 20.7357 12.9957C20.5614 13.2993 20.3105 13.5518 20.008 13.728L8.008 20.728C7.70406 20.9053 7.3587 20.9994 7.00679 21.0006C6.65488 21.0018 6.30889 20.9101 6.00375 20.7348C5.69861 20.5595 5.44512 20.3068 5.26888 20.0022C5.09265 19.6976 4.9999 19.3519 5 19V4.99998Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Parou em: aula 4 do DS do Itaú (tokens de cor) · há 2 dias</div>
+        <div class="dots"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i></i><i></i></div>
+      </div>
+      <div class="track">
+        <div class="bar" style="left:2%;width:58%;top:24px;background:#16a34a">Trilha DS Itaú · 4 de 12 aulas</div>
+      </div>
+    </div>
+
+    <div class="today" style="left:calc(230px + (100% - 230px) * 0.24)"><span>Hoje</span></div>
+  </div>
+  <div class="sub" style="margin:10px 0 0">Os quadradinhos embaixo do nome são os últimos 14 dias (mini habit tracker): mostra quais dias você mexeu em cada frente.</div>
+</div>
+
+<!-- FOCO -->
+<div class="mk">
+  <h4>Foco da semana · 09 a 15 de novembro</h4>
+  <div class="sub">Você escolhe as entregas da semana no domingo. Cada uma puxa as tarefas do projeto e a barra enche conforme você conclui.</div>
+
+  <div class="wk">
+    <div class="slot" style="--c:#7c3aed">
+      <span class="proj">App de projetos</span>
+      <b>Finalizar o MVP</b>
+      <span class="weight">Pesada · ~12h</span>
+      <div class="pb"><i style="width:68%"></i></div>
+      <div class="meta"><span>11 de 16 tarefas</span><span>68%</span></div>
+    </div>
+    <div class="slot" style="--c:#0ea5e9">
+      <span class="proj">Freela: LP Cliente X</span>
+      <b>Layout da home no Figma</b>
+      <span class="weight">Média · ~5h</span>
+      <div class="pb"><i style="width:40%"></i></div>
+      <div class="meta"><span>2 de 5 tarefas</span><span>40%</span></div>
+    </div>
+    <div class="slot" style="--c:#16a34a">
+      <span class="proj">Estudo: Design Systems</span>
+      <b>3 aulas do DS Itaú</b>
+      <span class="weight">Leve · hábito</span>
+      <div class="pb"><i style="width:33%"></i></div>
+      <div class="meta"><span>1 de 3 sessões</span><span>33%</span></div>
+    </div>
+    <div class="slot new">
+      <span class="proj" style="color:#b45309">Tentando adicionar</span>
+      <b>Refazer portfólio</b>
+      <div class="alert"><svg class="ic" viewBox="0 0 24 24" fill="none"><path d="M12 8V12M12 16H12.01M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Semana cheia.</b> Você já tem ~17h de entregas pesadas e médias. Uma 4ª tende a deixar todas pela metade.</span></div>
+      <div class="btns"><span>Trocar por uma</span><span>Mover p/ próxima semana</span><span>Adicionar mesmo assim</span></div>
+    </div>
+  </div>
+
+  <div class="cap"><span>Capacidade da semana: <b>17h de 20h</b> planejadas</span><span>Meta do mês: <b>lançar v1.0 do app</b> · 42%</span></div>
+</div>
+</body></html>
