@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/m3/checkbox";
 import { WeightBadge } from "@/components/m3/weight-badge";
+import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -102,9 +103,13 @@ type TaskRowProps = {
   sortable?: boolean;
 };
 
-/** Uma tarefa na lista do projeto: concluir, renomear, peso, apagar e arrastar. */
+/**
+ * Uma tarefa na lista do projeto: concluir, renomear (tocar no título), abrir
+ * o detalhe, peso, apagar e arrastar.
+ */
 export function TaskRow({ task, sortable = true }: TaskRowProps) {
   const mutation = useTaskMutation();
+  const openDetail = useOpenTaskDetail();
   const [editing, setEditing] = useState(false);
   const {
     attributes,
@@ -195,6 +200,16 @@ export function TaskRow({ task, sortable = true }: TaskRowProps) {
           </button>
         )}
       </div>
+      {openDetail && (
+        <Button
+          variant="text"
+          size="icon"
+          className="text-on-surface-variant"
+          onClick={() => openDetail(task.id)}
+        >
+          <Icon name="edit_note" label={`Abrir detalhes de ${shown.title}`} />
+        </Button>
+      )}
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Peso de ${task.title}: ${WEIGHT_LABELS[shown.weight]}`}

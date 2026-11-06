@@ -13,7 +13,7 @@ type KanbanCardProps = {
   task: BoardTask;
   /** Mostra o nome do projeto (kanban geral). */
   showProject?: boolean;
-  /** O detalhe da tarefa (Tarefa 9) liga aqui; sem ele, o título não é clicável. */
+  /** Abre o detalhe da tarefa; sem ele, o título não é clicável. */
   onOpen?: (taskId: string) => void;
 };
 

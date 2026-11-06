@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Kanban } from "@/components/tasks/Kanban";
 import { KanbanFilterChips } from "@/components/tasks/KanbanFilterChips";
+import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useBoardTasks, useProjects } from "@/lib/data/hooks";
@@ -12,6 +13,7 @@ export function GeneralKanban() {
   const [projectId, setProjectId] = useState<string | undefined>();
   const board = useBoardTasks();
   const projects = useProjects({ status: ["active"] });
+  const openTaskDetail = useOpenTaskDetail();
 
   if (board.isPending || projects.isPending) {
     return (
@@ -69,6 +71,7 @@ export function GeneralKanban() {
         tasks={board.data}
         filter={{ projectId: activeProject }}
         showProject
+        onOpen={openTaskDetail ?? undefined}
       />
     </div>
   );

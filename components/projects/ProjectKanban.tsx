@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Kanban } from "@/components/tasks/Kanban";
 import { KanbanFilterChips } from "@/components/tasks/KanbanFilterChips";
+import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
 import { Button } from "@/components/ui/button";
 import { useBoardTasks } from "@/lib/data/hooks";
 import type { DomainStage } from "@/lib/domain/types";
@@ -17,6 +18,7 @@ export function ProjectKanban({
 }) {
   const [stageId, setStageId] = useState<string | undefined>();
   const { data, isPending, isError, refetch } = useBoardTasks(projectId);
+  const openTaskDetail = useOpenTaskDetail();
   // Etapa apagada enquanto filtrada: volta para todas.
   const activeStage = stages.some((s) => s.id === stageId)
     ? stageId
@@ -53,7 +55,11 @@ export function ProjectKanban({
           onChange={setStageId}
         />
       )}
-      <Kanban tasks={data} filter={{ stageId: activeStage, projectId }} />
+      <Kanban
+        tasks={data}
+        filter={{ stageId: activeStage, projectId }}
+        onOpen={openTaskDetail ?? undefined}
+      />
     </div>
   );
 }

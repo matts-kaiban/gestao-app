@@ -12,6 +12,7 @@ import {
   toDomainTask,
   type Sb,
   type TaskOrigin,
+  type TaskRow,
 } from "./mappers";
 
 type TaskUpdate = Database["public"]["Tables"]["tasks"]["Update"];
@@ -135,6 +136,34 @@ export async function updateTask(
       .single(),
   );
   return toDomainTask(row);
+}
+
+/** Tarefa com tudo o que o painel de detalhe edita. */
+export type TaskDetail = DomainTask & {
+  /** null = não está aguardando; "" = aguardando, sem dizer quem. */
+  waitingOn: string | null;
+  descriptionJson: Json | null;
+  descriptionText: string | null;
+  tagIds: string[];
+};
+
+type TaskDetailRow = TaskRow & { task_tags: { tag_id: string }[] };
+
+export async function getTaskDetail(sb: Sb, id: string): Promise<TaskDetail> {
+  const row = must(
+    await sb
+      .from("tasks")
+      .select(`${TASK_COLUMNS}, task_tags(tag_id)`)
+      .eq("id", id)
+      .single(),
+  ) as unknown as TaskDetailRow;
+  return {
+    ...toDomainTask(row),
+    waitingOn: row.waiting_on,
+    descriptionJson: row.description_json,
+    descriptionText: row.description_text,
+    tagIds: row.task_tags.map((t) => t.tag_id),
+  };
 }
 
 /** Apaga a tarefa (o trigger grava o evento `deleted` com a cópia dela). */

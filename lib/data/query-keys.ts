@@ -17,6 +17,12 @@ export const queryKeys = {
     boards: ["tasks", "board"] as const,
     board: (projectId?: string) =>
       ["tasks", "board", projectId ?? "all"] as const,
+    /** Painel de detalhe (campos, descrição e ids das etiquetas). */
+    detail: (id: string) => ["tasks", "detail", id] as const,
+    attachments: (id: string) => ["tasks", "attachments", id] as const,
+  },
+  tags: {
+    all: ["tags"] as const,
   },
   categories: {
     all: ["categories"] as const,

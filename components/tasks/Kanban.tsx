@@ -77,7 +77,7 @@ type KanbanProps = {
   filter?: KanbanFilter;
   /** Mostra o nome do projeto em cada card (kanban geral). */
   showProject?: boolean;
-  /** O detalhe da tarefa (Tarefa 9) liga aqui. */
+  /** Abre o detalhe da tarefa (tocar no título do card). */
   onOpen?: (taskId: string) => void;
 };
 

@@ -3,6 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
+import {
+  addLinkAttachment,
+  getAttachmentUrl,
+  listAttachments,
+  removeAttachment,
+  uploadAttachment,
+  type AttachmentRow,
+} from "./attachments";
 import { listBoardTasks } from "./board";
 import { listCategories } from "./categories";
 import type { ProjectStatus, Sb } from "./mappers";
@@ -26,12 +34,15 @@ import {
   type StageInput,
   type StagePatch,
 } from "./stages";
+import { listTags, setTaskTags, upsertTag, type TagInput } from "./tags";
 import {
   createTask,
   deleteTask,
+  getTaskDetail,
   moveTaskToStage,
   reorderTasks,
   updateTask,
+  type TaskDetail,
   type TaskInput,
   type TaskPatch,
 } from "./tasks";
@@ -112,6 +123,148 @@ export function useTaskMutation() {
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
       ]),
   });
+}
+
+/** Tarefa aberta no painel de detalhe. */
+export function useTaskDetail(id: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.detail(id),
+    queryFn: () => getTaskDetail(browserSupabase(), id),
+  });
+}
+
+/** O valor que o detalhe mostra enquanto o patch é salvo. */
+function applyTaskPatch(detail: TaskDetail, patch: TaskPatch): TaskDetail {
+  const next = { ...detail };
+  if (patch.title !== undefined) next.title = patch.title;
+  if (patch.weight !== undefined) next.weight = patch.weight;
+  if (patch.status !== undefined) {
+    next.status = patch.status;
+    next.completedAt =
+      patch.status === "done" ? new Date().toISOString() : null;
+  }
+  if (patch.dueDate !== undefined) next.dueDate = patch.dueDate;
+  if (patch.recurrence !== undefined) next.recurrence = patch.recurrence;
+  if (patch.waitingOn !== undefined) next.waitingOn = patch.waitingOn;
+  if (patch.descriptionJson !== undefined)
+    next.descriptionJson = patch.descriptionJson;
+  if (patch.descriptionText !== undefined)
+    next.descriptionText = patch.descriptionText;
+  return next;
+}
+
+/**
+ * Altera campos da tarefa aberta no detalhe: mostra o valor novo na hora,
+ * volta ao anterior se falhar e depois atualiza projetos e listas de tarefas.
+ */
+export function useTaskDetailMutation(id: string) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.tasks.detail(id);
+  return useMutation({
+    mutationFn: (patch: TaskPatch) => updateTask(browserSupabase(), id, patch),
+    onMutate: async (patch) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<TaskDetail>(key);
+      if (previous)
+        queryClient.setQueryData<TaskDetail>(
+          key,
+          applyTaskPatch(previous, patch),
+        );
+      return { previous };
+    },
+    onError: (_error, _patch, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
+  });
+}
+
+export function useTags() {
+  return useQuery({
+    queryKey: queryKeys.tags.all,
+    queryFn: () => listTags(browserSupabase()),
+  });
+}
+
+/** Cria ou altera uma etiqueta e devolve a etiqueta gravada. */
+export function useUpsertTag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TagInput) => upsertTag(browserSupabase(), input),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.tags.all }),
+        // Cards do kanban mostram nome e cor das etiquetas.
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
+  });
+}
+
+/** Troca as etiquetas da tarefa (otimista no detalhe). */
+export function useSetTaskTags(taskId: string) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.tasks.detail(taskId);
+  return useMutation({
+    mutationFn: (tagIds: string[]) =>
+      setTaskTags(browserSupabase(), taskId, tagIds),
+    onMutate: async (tagIds) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<TaskDetail>(key);
+      if (previous) queryClient.setQueryData<TaskDetail>(key, { ...previous, tagIds });
+      return { previous };
+    },
+    onError: (_error, _ids, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+  });
+}
+
+export function useAttachments(taskId: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.attachments(taskId),
+    queryFn: () => listAttachments(browserSupabase(), taskId),
+  });
+}
+
+export type AttachmentAction =
+  | { type: "upload"; file: File }
+  | { type: "link"; name?: string; url: string }
+  | { type: "remove"; row: AttachmentRow };
+
+/** Envia arquivo, adiciona link ou remove anexo da tarefa. */
+export function useAttachmentMutation(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: AttachmentAction) => {
+      const sb = browserSupabase();
+      switch (action.type) {
+        case "upload":
+          await uploadAttachment(sb, taskId, action.file);
+          return;
+        case "link":
+          await addLinkAttachment(sb, taskId, action);
+          return;
+        case "remove":
+          await removeAttachment(sb, action.row);
+          return;
+      }
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.tasks.attachments(taskId),
+      }),
+  });
+}
+
+/** Endereço para abrir um anexo (URL assinada de 60 s para arquivos). */
+export function attachmentUrl(row: AttachmentRow): Promise<string> {
+  return getAttachmentUrl(browserSupabase(), row);
 }
 
 export type StageAction =

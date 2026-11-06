@@ -79,6 +79,32 @@ function DialogContent({
   );
 }
 
+// M3 modal side sheet: presa à direita, até 400px, surface-container-low, cantos
+// large (16px) só na borda de dentro, elevação nível 1 e entrada deslizando.
+// O conteúdo (cabeçalho, rolagem) fica por conta de quem usa.
+function DialogSideSheetContent({
+  className,
+  children,
+  ...props
+}: DialogPrimitive.Popup.Props) {
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Popup
+        data-slot="dialog-side-sheet"
+        className={cn(
+          "fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-100 flex-col rounded-l-m3-lg bg-surface-container-low text-on-surface shadow-elevation-1 outline-none",
+          "duration-(--md-sys-motion-duration-medium4) ease-emphasized-decelerate data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right data-closed:duration-(--md-sys-motion-duration-short4) data-closed:ease-emphasized-accelerate",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </DialogPrimitive.Popup>
+    </DialogPortal>
+  );
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -134,6 +160,7 @@ export {
   DialogHeader,
   DialogOverlay,
   DialogPortal,
+  DialogSideSheetContent,
   DialogTitle,
   DialogTrigger,
 };

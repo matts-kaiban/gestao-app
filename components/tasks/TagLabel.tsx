@@ -17,7 +17,24 @@ const TOKEN_SWATCHES: Record<string, string> = {
   outline: "bg-outline",
 };
 
-const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+/**
+ * Paleta para criar etiquetas: só cores do tema (valor gravado em `tags.color`).
+ * `pesada` fica de fora por ser quase igual a `error`; continua sendo exibida.
+ */
+export const TAG_COLORS = [
+  { value: "primary", label: "Primária" },
+  { value: "secondary", label: "Secundária" },
+  { value: "tertiary", label: "Terciária" },
+  { value: "error", label: "Vermelha" },
+  { value: "leve", label: "Verde" },
+  { value: "media", label: "Laranja" },
+  { value: "outline", label: "Cinza" },
+] as const satisfies readonly {
+  value: keyof typeof TOKEN_SWATCHES;
+  label: string;
+}[];
+
+const HEX_COLOR =/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 export function tagSwatch(color: string | null): {
   className?: string;
@@ -43,7 +60,6 @@ type TagLabelProps = {
 
 /** Etiqueta da tarefa: quadradinho da cor + nome (estático, não clicável). */
 export function TagLabel({ name, color, className }: TagLabelProps) {
-  const swatch = tagSwatch(color);
   return (
     <span
       data-slot="tag"
@@ -52,14 +68,31 @@ export function TagLabel({ name, color, className }: TagLabelProps) {
         className,
       )}
     >
-      {swatch.className && (
-        <span
-          aria-hidden="true"
-          style={swatch.style}
-          className={cn("size-2 shrink-0 rounded-m3-full", swatch.className)}
-        />
-      )}
+      <TagSwatch color={color} />
       <span className="truncate">{name}</span>
     </span>
+  );
+}
+
+/** Só o quadradinho da cor (nada, se a cor não for reconhecida). */
+export function TagSwatch({
+  color,
+  className,
+}: {
+  color: string | null;
+  className?: string;
+}) {
+  const swatch = tagSwatch(color);
+  if (!swatch.className) return null;
+  return (
+    <span
+      aria-hidden="true"
+      style={swatch.style}
+      className={cn(
+        "size-2 shrink-0 rounded-m3-full",
+        swatch.className,
+        className,
+      )}
+    />
   );
 }
