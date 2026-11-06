@@ -32,4 +32,10 @@ Para o Playwright, instale o navegador uma vez: `pnpm exec playwright install ch
 O app usa só **Material Symbols Outlined**, sempre pelo componente `<Icon>` (`components/ui/icon.tsx`). O `components.json` não tem um `iconLibrary` que desligue os ícones (o shadcn só aceita `lucide`, `tabler`, `hugeicons`, `phosphor` e `remixicon`, e cai em `lucide` quando o campo falta). Por isso, depois de cada `pnpm dlx shadcn add …`:
 
 1. confira que o `package.json` continua sem `lucide-react` (ou outra biblioteca de ícones); se entrou, rode `pnpm remove lucide-react`;
-2. troque cada ícone importado no componente gerado por `<Icon name="…" />` e acrescente o nome em `ICON_NAMES` (`lib/design/icons.ts`).
+2. troque cada ícone importado no componente gerado por `<Icon name="…" />` e acrescente o nome em `ICON_NAMES` (`lib/design/icons.ts`);
+3. confira o import do `cn`: o shadcn 4.23 (estilo `base-nova`) gerou `import { cn } from "cn"` e instalou o pacote npm `cn`, que não tem nada a ver com o projeto. O certo é `import { cn } from "@/lib/utils"`; remova o pacote com `pnpm remove cn` (e também `next-themes`, se ele entrar junto com o `sonner`: o tema segue o sistema);
+4. reestilize com os tokens M3 (`bg-surface-container`, `rounded-m3-*`, `text-label-l`…), sem cores, raios ou tamanhos de fonte soltos.
+
+## Tema (Material 3)
+
+`pnpm theme --seed "#7c3aed"` gera as cores (esquema Tonal Spot, claro e escuro, e as cores dos pesos) e reescreve só o bloco `@generated:colors` de `styles/m3-tokens.css`. A galeria fica em `/design`.
