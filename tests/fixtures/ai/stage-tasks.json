@@ -1,0 +1,7 @@
+{
+  "tasks": [
+    { "title": "Rodada de revisão final", "weight": 2 },
+    { "title": "Domínio e publicação", "weight": 1 },
+    { "title": "Entrega e handoff", "weight": 1 }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Novo site da Alfamarine",
+  "deadline": "2026-12-19",
+  "stages": [
+    {
+      "name": "Planejamento",
+      "estWeeks": 1,
+      "tasks": [
+        { "title": "Reunião de kickoff com o cliente", "weight": 2 },
+        { "title": "Levantar páginas e funcionalidades", "weight": 2 }
+      ]
+    },
+    {
+      "name": "Identidade e layout",
+      "estWeeks": 2,
+      "tasks": [
+        { "title": "Montar moodboard", "weight": 1 },
+        { "title": "Layout da home", "weight": 3 },
+        { "title": "Layout das páginas internas", "weight": 2 }
+      ]
+    },
+    {
+      "name": "Construção",
+      "estWeeks": 2,
+      "tasks": [
+        { "title": "Implementar o layout", "weight": 3 },
+        { "title": "Inserir conteúdo", "weight": 2 }
+      ]
+    },
+    {
+      "name": "Publicação",
+      "estWeeks": 1,
+      "tasks": [
+        { "title": "Testar em celulares", "weight": 1 },
+        { "title": "Publicar e apontar o domínio", "weight": 1 }
+      ]
+    }
+  ]
+}

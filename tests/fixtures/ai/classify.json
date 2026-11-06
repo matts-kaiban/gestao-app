@@ -1,0 +1,32 @@
+{
+  "kind": "project",
+  "title": "Novo site da Alfamarine",
+  "weight": 3,
+  "questions": [
+    {
+      "id": "tipo",
+      "text": "É freela ou projeto seu?",
+      "options": ["Freela", "Pessoal", "Trabalho"]
+    },
+    {
+      "id": "ponto-de-partida",
+      "text": "Já existe site e identidade visual?",
+      "options": ["Site antigo + marca pronta", "Só marca", "Do zero"]
+    },
+    {
+      "id": "prazo",
+      "text": "Tem prazo?",
+      "options": ["Sem prazo", "Fim de dezembro"]
+    },
+    {
+      "id": "paginas",
+      "text": "Quantas páginas, mais ou menos?",
+      "options": ["Uma página", "Até 5", "Mais de 5"]
+    },
+    {
+      "id": "conteudo",
+      "text": "Quem escreve os textos?",
+      "options": ["O cliente", "Eu", "Redator"]
+    }
+  ]
+}

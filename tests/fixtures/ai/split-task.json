@@ -1,0 +1,8 @@
+{
+  "tasks": [
+    { "title": "Listar as seções da página", "weight": 1 },
+    { "title": "Montar a estrutura em HTML", "weight": 2 },
+    { "title": "Aplicar os estilos", "weight": 2 },
+    { "title": "Revisar no celular", "weight": 1 }
+  ]
+}

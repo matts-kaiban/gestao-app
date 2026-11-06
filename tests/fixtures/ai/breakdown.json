@@ -1,0 +1,52 @@
+{
+  "name": "Novo site da Alfamarine",
+  "deadline": "2026-12-19",
+  "stages": [
+    {
+      "name": "Descoberta",
+      "estWeeks": 1,
+      "tasks": [
+        { "title": "Briefing com o cliente", "weight": 2 },
+        { "title": "Analisar o site atual", "weight": 1 },
+        { "title": "Buscar referências e concorrentes", "weight": 1 },
+        { "title": "Definir mapa do site", "weight": 2 }
+      ]
+    },
+    {
+      "name": "Design",
+      "estWeeks": 2,
+      "tasks": [
+        { "title": "Wireframe com IA", "weight": 2 },
+        { "title": "Refinar no Figma", "weight": 3 },
+        { "title": "Versão mobile", "weight": 2 },
+        { "title": "Validar com o cliente", "weight": 1 }
+      ]
+    },
+    {
+      "name": "Conteúdo",
+      "estWeeks": 1,
+      "tasks": [
+        { "title": "Pedir textos e fotos", "weight": 1 },
+        { "title": "Revisar textos (SEO)", "weight": 2 }
+      ]
+    },
+    {
+      "name": "Desenvolvimento",
+      "estWeeks": 2,
+      "tasks": [
+        { "title": "Montar as páginas", "weight": 3 },
+        { "title": "Ajustes de responsivo", "weight": 2 },
+        { "title": "Formulário de contato", "weight": 1 }
+      ]
+    },
+    {
+      "name": "Lançamento",
+      "estWeeks": 1,
+      "tasks": [
+        { "title": "Rodada de revisão final", "weight": 2 },
+        { "title": "Domínio e publicação", "weight": 1 },
+        { "title": "Entrega e handoff", "weight": 1 }
+      ]
+    }
+  ]
+}
