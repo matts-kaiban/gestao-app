@@ -128,6 +128,99 @@ test.describe("sessão de trabalho e ponto de retomada", () => {
     await expect.poll(() => calls).toBe(2);
   });
 
+  test("'Sugerir com IA' com nota digitada mostra prévia sem apagar o texto; 'Usar sugestão' substitui", async ({
+    page,
+    seedClient,
+  }) => {
+    const { id } = await newProject(seedClient, "Previa");
+    await page.goto(`/projetos/${id}`);
+    const card = page.getByRole("region", { name: "Onde você parou" });
+    await card.getByRole("button", { name: "Continuar" }).click({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+    await card.getByRole("button", { name: "Encerrar sessão" }).click();
+    const dialog = page.getByRole("dialog", { name: "Encerrar sessão" });
+    const field = dialog.getByRole("textbox", { name: "Nota de retomada" });
+    await expect(field).toHaveValue(/Terminei o wireframe/, {
+      timeout: NAVIGATION_TIMEOUT,
+    });
+
+    await field.fill("Minha nota escrita à mão");
+    await dialog.getByRole("button", { name: "Sugerir com IA" }).click();
+    const preview = dialog.getByRole("group", { name: "Sugestão da IA" });
+    await expect(preview.getByText(/Terminei o wireframe/)).toBeVisible();
+    await expect(field).toHaveValue("Minha nota escrita à mão");
+
+    await preview.getByRole("button", { name: "Descartar" }).click();
+    await expect(preview).toHaveCount(0);
+    await expect(field).toHaveValue("Minha nota escrita à mão");
+
+    await dialog.getByRole("button", { name: "Sugerir com IA" }).click();
+    await dialog
+      .getByRole("group", { name: "Sugestão da IA" })
+      .getByRole("button", { name: "Usar sugestão" })
+      .click();
+    await expect(field).toHaveValue(/Terminei o wireframe/);
+  });
+
+  test("falha na sugestão automática não se repete ao reabrir; salvar a nota muda a chave e pede nova sugestão", async ({
+    page,
+    seedClient,
+  }) => {
+    const { id } = await newProject(seedClient, "Erro");
+    let calls = 0;
+    let fail = true;
+    await page.route("**/api/ai/resume-note", async (route) => {
+      calls++;
+      if (!fail) return route.continue();
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ error: "A IA gratuita atingiu o limite agora. Você pode escrever a nota." }),
+      });
+    });
+    await page.goto(`/projetos/${id}`);
+    const card = page.getByRole("region", { name: "Onde você parou" });
+    await card.getByRole("button", { name: "Continuar" }).click({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+
+    await card.getByRole("button", { name: "Encerrar sessão" }).click();
+    const dialog = page.getByRole("dialog", { name: "Encerrar sessão" });
+    await expect(dialog.getByTestId("suggest-hint")).toBeVisible({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await card.getByRole("button", { name: "Encerrar sessão" }).click();
+    await expect(dialog.getByTestId("suggest-hint")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(calls).toBe(1);
+
+    // Só o botão tenta de novo; com sucesso, preenche e dá para salvar.
+    fail = false;
+    await dialog.getByRole("button", { name: "Sugerir com IA" }).click();
+    const field = dialog.getByRole("textbox", { name: "Nota de retomada" });
+    await expect(field).toHaveValue(/Terminei o wireframe/);
+    expect(calls).toBe(2);
+    await dialog.getByRole("button", { name: "Salvar" }).click();
+    await expect(dialog).toBeHidden();
+
+    // A nota salva muda `latestNote.id`: nova sessão, nova sugestão (chamada 3).
+    await expect(card.getByTestId("session-chip")).toHaveCount(0);
+    await card.getByRole("button", { name: "Continuar" }).click();
+    // Regressão: o diálogo não pode reabrir sozinho com a nova sessão.
+    await expect(card.getByTestId("session-chip")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await card.getByRole("button", { name: "Encerrar sessão" }).click();
+    await expect(
+      page
+        .getByRole("dialog", { name: "Encerrar sessão" })
+        .getByRole("textbox", { name: "Nota de retomada" }),
+    ).toHaveValue(/Terminei o wireframe/, { timeout: NAVIGATION_TIMEOUT });
+    expect(calls).toBe(3);
+  });
+
   test("limite da IA na sugestão automática vira dica discreta, sem alerta", async ({
     page,
     seedClient,

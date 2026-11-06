@@ -65,10 +65,23 @@ function EndSessionForm({
   onDone: () => void;
 }) {
   const fieldId = useId();
-  const [note, setNote] = useState("");
+  const [note, setNoteState] = useState("");
+  // Sugestão que chegou com o campo já preenchido: vira prévia, nunca sobrescreve.
+  const [preview, setPreview] = useState<string | null>(null);
+  const noteRef = useRef("");
   const { data: bundle } = useProjectBundle(projectId);
   const end = useEndSession();
   const applied = useRef(false);
+
+  const setNote = (value: string) => {
+    noteRef.current = value;
+    setNoteState(value);
+  };
+  // Campo vazio: preenche. Com texto: mostra a prévia ("Usar sugestão" / "Descartar").
+  const offer = (text: string) => {
+    if (noteRef.current.trim()) setPreview(text);
+    else setNote(text);
+  };
   // Erro da sugestão automática é só uma dica; o do botão é um alerta.
   const [explicit, setExplicit] = useState(false);
 
@@ -86,30 +99,30 @@ function EndSessionForm({
   useEffect(() => {
     if (!suggestedText || applied.current) return;
     applied.current = true;
-    setNote((current) => (current.trim() ? current : suggestedText));
+    offer(suggestedText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [suggestedText]);
 
-  // "Sugerir com IA": pede outra de propósito e troca o texto do campo.
+  // "Sugerir com IA": pede outra de propósito.
   const requestAnother = () => {
     setExplicit(true);
     void suggest.refetch().then((result) => {
-      if (result.data) setNote(result.data.text);
+      if (result.data) offer(result.data.text);
     });
   };
 
   const text = note.trim();
   const busy = end.isPending;
 
+  // mutateAsync: o diálogo pode desmontar antes de a promessa terminar (a
+  // sessão encerrada some da tela), e callbacks do `mutate` não rodariam.
   const finish = (withNote: boolean) =>
-    end.mutate(
-      { sessionId, note: withNote ? text : undefined },
-      {
-        onSuccess: () => {
-          if (withNote) toast("Nota salva");
-          onDone();
-        },
-        onError: () => toast.error("Não foi possível salvar. Tente de novo."),
+    end.mutateAsync({ sessionId, note: withNote ? text : undefined }).then(
+      () => {
+        if (withNote) toast("Nota salva");
+        onDone();
       },
+      () => toast.error("Não foi possível salvar. Tente de novo."),
     );
 
   const suggestError = suggest.isError ? aiErrorMessage(suggest.error) : null;
@@ -137,6 +150,32 @@ function EndSessionForm({
           maxLength={2000}
           autoFocus
         />
+        {preview !== null && (
+          <div
+            role="group"
+            aria-label="Sugestão da IA"
+            className="flex flex-col gap-2 rounded-m3-md bg-surface-container-highest p-3"
+          >
+            <p className="text-label-m text-on-surface-variant">
+              Sugestão da IA
+            </p>
+            <p className="text-body-m break-words text-on-surface">{preview}</p>
+            <div className="flex gap-2 self-end">
+              <Button variant="text" onClick={() => setPreview(null)}>
+                Descartar
+              </Button>
+              <Button
+                variant="tonal"
+                onClick={() => {
+                  setNote(preview);
+                  setPreview(null);
+                }}
+              >
+                Usar sugestão
+              </Button>
+            </div>
+          </div>
+        )}
         {generating && (
           <p role="status" className="text-body-s text-on-surface-variant">
             Gerando sugestão…

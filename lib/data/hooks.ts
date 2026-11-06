@@ -589,10 +589,15 @@ export function useResumeNoteSuggestion(
   lastNoteId: string | null,
   enabled: boolean,
 ) {
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.ai.resumeNote(projectId, lastNoteId);
+  // Depois de um erro (ex.: cota esgotada) não pede de novo sozinho ao reabrir:
+  // só o `refetch` explícito ("Sugerir com IA") tenta outra vez.
+  const failedBefore = queryClient.getQueryState(queryKey)?.status === "error";
   return useQuery({
-    queryKey: queryKeys.ai.resumeNote(projectId, lastNoteId),
+    queryKey,
     queryFn: () => requestResumeNote(projectId),
-    enabled,
+    enabled: enabled && !failedBefore,
     staleTime: Infinity,
     gcTime: 60 * 60_000,
     retry: false,
