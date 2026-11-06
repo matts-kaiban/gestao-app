@@ -1,0 +1,53 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
+import { Fab } from "@/components/m3/fab";
+import { NavigationBar } from "@/components/m3/navigation-bar";
+import type { NavItem } from "@/components/m3/navigation-items";
+import { NavigationRail } from "@/components/m3/navigation-rail";
+
+export const APP_NAV_ITEMS: NavItem[] = [
+  { href: "/hoje", icon: "today", label: "Hoje" },
+  { href: "/caixa", icon: "inbox", label: "Caixa" },
+  { href: "/projetos", icon: "folder", label: "Projetos" },
+  { href: "/kanban", icon: "view_kanban", label: "Kanban" },
+  { href: "/todas", icon: "checklist", label: "Todas" },
+  { href: "/configuracoes", icon: "settings", label: "Configurações" },
+];
+
+// Shell do app autenticado: navigation rail a partir da largura média (sm),
+// navigation bar no celular e o FAB "Capturar" sempre visível.
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+
+  return (
+    <div className="flex min-h-dvh flex-1 bg-surface text-on-surface">
+      <div
+        data-testid="nav-rail"
+        className="sticky top-0 hidden h-dvh shrink-0 sm:block"
+      >
+        <NavigationRail items={APP_NAV_ITEMS} className="h-full" />
+      </div>
+
+      <main className="flex min-w-0 flex-1 flex-col pb-40 sm:pb-24">
+        {children}
+      </main>
+
+      <div
+        data-testid="nav-bar"
+        className="fixed inset-x-0 bottom-0 z-10 sm:hidden"
+      >
+        <NavigationBar items={APP_NAV_ITEMS} />
+      </div>
+
+      {/* Tarefa 10 troca a navegação pela captura rápida no próprio lugar. */}
+      <Fab
+        icon="add"
+        label="Capturar"
+        onClick={() => router.push("/capturar")}
+        className="fixed right-4 bottom-24 z-20 sm:right-6 sm:bottom-6"
+      />
+    </div>
+  );
+}

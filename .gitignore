@@ -14,6 +14,8 @@
 /coverage
 /test-results/
 /playwright-report/
+# sessão do usuário descartável dos testes E2E
+/playwright/.auth/
 
 # next.js
 /.next/
