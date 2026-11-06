@@ -3,7 +3,6 @@
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
 import { useRouter, useSearchParams } from "next/navigation";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useInbox, useInboxMutation } from "@/lib/data/hooks";
@@ -17,21 +16,8 @@ export function InboxList() {
   const { data: items, isPending, isError, refetch } = useInbox();
   const mutate = useInboxMutation().mutate;
 
-  const discard = (item: InboxRow) => {
-    mutate(
-      { type: "discard", id: item.id },
-      {
-        onSuccess: () =>
-          toast("Ideia descartada", {
-            action: {
-              label: "Desfazer",
-              onClick: () => mutate({ type: "restore", id: item.id }),
-            },
-          }),
-        onError: () => toast.error("Não foi possível descartar a ideia."),
-      },
-    );
-  };
+  const discard = (item: InboxRow) =>
+    mutate({ type: "discard", id: item.id });
 
   if (isPending)
     return (

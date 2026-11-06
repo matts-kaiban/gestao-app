@@ -52,9 +52,15 @@ export async function discardInboxItem(sb: Sb, id: string): Promise<void> {
   );
 }
 
-/** Desfaz o descarte: o item volta para a caixa. */
+/** Desfaz o descarte: só volta para a caixa o que ainda está descartado. */
 export async function restoreInboxItem(sb: Sb, id: string): Promise<void> {
-  check(await sb.from("inbox_items").update({ status: "new" }).eq("id", id));
+  check(
+    await sb
+      .from("inbox_items")
+      .update({ status: "new" })
+      .eq("id", id)
+      .eq("status", "discarded"),
+  );
 }
 
 /** Marca o item como processado, apontando para a tarefa ou o projeto criado. */

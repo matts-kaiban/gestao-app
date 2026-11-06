@@ -44,16 +44,23 @@ export function QuickCapture({
   // Evita salvar duas vezes (Enter repetido) antes de o estado atualizar.
   const inFlight = useRef(false);
   const touched = useRef(false);
+  // Texto mais recente do campo: o salvamento é assíncrono e a pessoa pode
+  // continuar digitando enquanto ele roda.
+  const latest = useRef("");
 
   // Rascunho do último uso: restaurado só se a pessoa ainda não digitou.
   useEffect(() => {
     const draft = readDraft();
-    if (draft && !touched.current) setText(draft);
+    if (draft && !touched.current) {
+      latest.current = draft;
+      setText(draft);
+    }
   }, []);
 
   const change = (e: ChangeEvent<HTMLTextAreaElement>) => {
     touched.current = true;
     const next = e.target.value;
+    latest.current = next;
     setText(next);
     setFeedback(null);
     // Guarda enquanto digita: se a aba fechar no meio, a ideia continua lá.
@@ -75,20 +82,25 @@ export function QuickCapture({
     writeDraft(text);
     try {
       const item = await createInboxItem(createBrowserSupabase(), normalized);
-      clearDraft();
       touched.current = true;
-      setText("");
+      // Só limpa se nada novo foi digitado durante o salvamento; senão o
+      // texto novo (e o rascunho dele) fica.
+      if (latest.current === text) {
+        clearDraft();
+        latest.current = "";
+        setText("");
+      }
       setFeedback("saved");
       onSaved?.(item);
       if (openInbox) {
         router.push(`/caixa?processar=${item.id}`);
-      } else if (mode === "window") {
+      } else if (mode === "window" && latest.current === "") {
         // Só fecha janelas abertas como app; numa aba comum, nada acontece e
         // o "Salvo" com o campo limpo deixa digitar a próxima ideia.
         window.close();
       }
     } catch {
-      writeDraft(text);
+      writeDraft(latest.current);
       setFeedback("error");
     } finally {
       inFlight.current = false;

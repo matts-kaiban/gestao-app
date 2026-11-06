@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
 import {
@@ -104,7 +105,7 @@ export function useInbox() {
  */
 export function useInboxMutation() {
   const queryClient = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: async (action: { type: "discard" | "restore"; id: string }) => {
       const sb = browserSupabase();
       if (action.type === "discard") await discardInboxItem(sb, action.id);
@@ -122,13 +123,30 @@ export function useInboxMutation() {
       );
       return { previous };
     },
-    onError: (_error, _action, context) => {
+    // Avisos no nível do hook: continuam valendo mesmo se a lista re-renderizar
+    // ou sair da tela antes de o salvamento terminar.
+    onSuccess: (_data, action) => {
+      if (action.type !== "discard") return;
+      toast("Ideia descartada", {
+        action: {
+          label: "Desfazer",
+          onClick: () => mutation.mutate({ type: "restore", id: action.id }),
+        },
+      });
+    },
+    onError: (_error, action, context) => {
       if (context?.previous)
         queryClient.setQueryData(queryKeys.inbox.new, context.previous);
+      toast.error(
+        action.type === "discard"
+          ? "Não foi possível descartar a ideia."
+          : "Não foi possível desfazer o descarte.",
+      );
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all }),
   });
+  return mutation;
 }
 
 export type TaskAction =

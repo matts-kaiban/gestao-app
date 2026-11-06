@@ -116,6 +116,32 @@ test.describe("captura rápida", () => {
     ).toBeNull();
   });
 
+  test("texto digitado durante o salvamento não é apagado", async ({ page }) => {
+    const first = `Primeira ${uid()}`;
+    const more = `${first} e mais um pouco`;
+    await page.goto("/capturar");
+    await expect(field(page)).toBeFocused({ timeout: NAVIGATION_TIMEOUT });
+
+    // Insert lento: dá tempo de digitar mais antes de a resposta chegar.
+    await page.route("**/rest/v1/inbox_items*", async (route) => {
+      if (route.request().method() === "POST")
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await field(page).fill(first);
+    await field(page).press("Enter");
+    await field(page).pressSequentially(" e mais um pouco");
+    await expect(field(page)).toHaveValue(more);
+
+    await expect(page.getByText("Salvo", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(field(page)).toHaveValue(more);
+    expect(
+      await page.evaluate(() => localStorage.getItem("captura-rascunho")),
+    ).toBe(more);
+  });
+
   test("o FAB Capturar abre o diálogo, salva e mostra o aviso", async ({
     page,
   }) => {
