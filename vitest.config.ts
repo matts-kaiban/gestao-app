@@ -7,5 +7,7 @@ export default defineConfig({
   },
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    // O pacote publica ESM com imports sem extensão; o Vite resolve, o Node puro não.
+    server: { deps: { inline: ["@material/material-color-utilities"] } },
   },
 });

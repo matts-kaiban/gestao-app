@@ -1,0 +1,49 @@
+/**
+ * Ícones Material Symbols usados no app. A fonte do Google baixa só estes
+ * (parâmetro `icon_names`), por isso um ícone novo precisa entrar aqui,
+ * mantendo a ordem alfabética (exigência do Google Fonts).
+ */
+export const ICON_NAMES = [
+  "add",
+  "auto_awesome",
+  "calendar_month",
+  "check",
+  "check_circle",
+  "checklist",
+  "chevron_left",
+  "chevron_right",
+  "close",
+  "delete",
+  "edit",
+  "error",
+  "expand_more",
+  "folder",
+  "inbox",
+  "info",
+  "label",
+  "link",
+  "list",
+  "more_vert",
+  "palette",
+  "progress_activity",
+  "search",
+  "settings",
+  "timeline",
+  "today",
+  "view_kanban",
+  "warning",
+] as const;
+
+export type IconName = (typeof ICON_NAMES)[number];
+
+const FONTS_CSS2 = "https://fonts.googleapis.com/css2";
+/** Outlined, tamanho óptico 24, peso 400, FILL 0..1 (o 1 só no item ativo da navegação), grade 0. */
+const FAMILY = "Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0";
+
+/** URL da folha de estilos do Google Fonts com só os ícones pedidos. */
+export function materialSymbolsHref(
+  names: readonly IconName[] = ICON_NAMES,
+): string {
+  const iconNames = [...new Set(names)].sort().join(",");
+  return `${FONTS_CSS2}?family=${FAMILY}&icon_names=${iconNames}&display=block`;
+}

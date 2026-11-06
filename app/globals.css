@@ -1,130 +1,360 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/m3-tokens.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Material Design 3 sobre o Tailwind (TRD §2.3).
+ * - Classes M3: bg-primary, text-on-primary, bg-surface-container-high, rounded-m3-md, text-title-m…
+ * - Variáveis do shadcn (--primary, --background…) apontam para --md-sys-*, então a marcação
+ *   padrão do shadcn também segue o M3.
+ * - Escuro: `dark:` usa prefers-color-scheme (padrão do Tailwind 4), igual aos tokens.
+ */
 
 @theme inline {
+  /* Cores M3 */
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-secondary: var(--md-sys-color-secondary);
+  --color-on-secondary: var(--md-sys-color-on-secondary);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --color-tertiary: var(--md-sys-color-tertiary);
+  --color-on-tertiary: var(--md-sys-color-on-tertiary);
+  --color-tertiary-container: var(--md-sys-color-tertiary-container);
+  --color-on-tertiary-container: var(--md-sys-color-on-tertiary-container);
+  --color-error: var(--md-sys-color-error);
+  --color-on-error: var(--md-sys-color-on-error);
+  --color-error-container: var(--md-sys-color-error-container);
+  --color-on-error-container: var(--md-sys-color-on-error-container);
+  --color-surface: var(--md-sys-color-surface);
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-surface-variant: var(--md-sys-color-surface-variant);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-surface-container-lowest: var(
+    --md-sys-color-surface-container-lowest
+  );
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-surface-container-highest: var(
+    --md-sys-color-surface-container-highest
+  );
+  --color-outline: var(--md-sys-color-outline);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-inverse-surface: var(--md-sys-color-inverse-surface);
+  --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
+  --color-inverse-primary: var(--md-sys-color-inverse-primary);
+  --color-shadow: var(--md-sys-color-shadow);
+  --color-scrim: var(--md-sys-color-scrim);
+
+  /* Cores dos pesos (customizadas e harmonizadas) */
+  --color-leve: var(--md-extended-color-leve-color);
+  --color-on-leve: var(--md-extended-color-leve-on-color);
+  --color-leve-container: var(--md-extended-color-leve-color-container);
+  --color-on-leve-container: var(--md-extended-color-leve-on-color-container);
+  --color-media: var(--md-extended-color-media-color);
+  --color-on-media: var(--md-extended-color-media-on-color);
+  --color-media-container: var(--md-extended-color-media-color-container);
+  --color-on-media-container: var(--md-extended-color-media-on-color-container);
+  --color-pesada: var(--md-extended-color-pesada-color);
+  --color-on-pesada: var(--md-extended-color-pesada-on-color);
+  --color-pesada-container: var(--md-extended-color-pesada-color-container);
+  --color-on-pesada-container: var(
+    --md-extended-color-pesada-on-color-container
+  );
+
+  /* Nomes do shadcn (X / X-foreground = papel M3 / on-papel) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Formas */
+  --radius-m3-none: var(--md-sys-shape-corner-none);
+  --radius-m3-xs: var(--md-sys-shape-corner-extra-small);
+  --radius-m3-sm: var(--md-sys-shape-corner-small);
+  --radius-m3-md: var(--md-sys-shape-corner-medium);
+  --radius-m3-lg: var(--md-sys-shape-corner-large);
+  --radius-m3-xl: var(--md-sys-shape-corner-extra-large);
+  --radius-m3-full: var(--md-sys-shape-corner-full);
+  /* Escala do shadcn sobre os cantos M3 */
+  --radius-sm: var(--md-sys-shape-corner-extra-small);
+  --radius-md: var(--md-sys-shape-corner-small);
+  --radius-lg: var(--md-sys-shape-corner-medium);
+  --radius-xl: var(--md-sys-shape-corner-large);
+  --radius-2xl: var(--md-sys-shape-corner-extra-large);
+
+  /* Tipografia */
+  --font-sans: var(--md-ref-typeface-plain);
+  --font-heading: var(--md-ref-typeface-brand);
+
+  --text-display-l: var(--md-sys-typescale-display-large-size);
+  --text-display-l--line-height: var(
+    --md-sys-typescale-display-large-line-height
+  );
+  --text-display-l--letter-spacing: var(
+    --md-sys-typescale-display-large-tracking
+  );
+  --text-display-l--font-weight: var(--md-sys-typescale-display-large-weight);
+  --text-display-m: var(--md-sys-typescale-display-medium-size);
+  --text-display-m--line-height: var(
+    --md-sys-typescale-display-medium-line-height
+  );
+  --text-display-m--letter-spacing: var(
+    --md-sys-typescale-display-medium-tracking
+  );
+  --text-display-m--font-weight: var(--md-sys-typescale-display-medium-weight);
+  --text-display-s: var(--md-sys-typescale-display-small-size);
+  --text-display-s--line-height: var(
+    --md-sys-typescale-display-small-line-height
+  );
+  --text-display-s--letter-spacing: var(
+    --md-sys-typescale-display-small-tracking
+  );
+  --text-display-s--font-weight: var(--md-sys-typescale-display-small-weight);
+
+  --text-headline-l: var(--md-sys-typescale-headline-large-size);
+  --text-headline-l--line-height: var(
+    --md-sys-typescale-headline-large-line-height
+  );
+  --text-headline-l--letter-spacing: var(
+    --md-sys-typescale-headline-large-tracking
+  );
+  --text-headline-l--font-weight: var(--md-sys-typescale-headline-large-weight);
+  --text-headline-m: var(--md-sys-typescale-headline-medium-size);
+  --text-headline-m--line-height: var(
+    --md-sys-typescale-headline-medium-line-height
+  );
+  --text-headline-m--letter-spacing: var(
+    --md-sys-typescale-headline-medium-tracking
+  );
+  --text-headline-m--font-weight: var(
+    --md-sys-typescale-headline-medium-weight
+  );
+  --text-headline-s: var(--md-sys-typescale-headline-small-size);
+  --text-headline-s--line-height: var(
+    --md-sys-typescale-headline-small-line-height
+  );
+  --text-headline-s--letter-spacing: var(
+    --md-sys-typescale-headline-small-tracking
+  );
+  --text-headline-s--font-weight: var(--md-sys-typescale-headline-small-weight);
+
+  --text-title-l: var(--md-sys-typescale-title-large-size);
+  --text-title-l--line-height: var(--md-sys-typescale-title-large-line-height);
+  --text-title-l--letter-spacing: var(--md-sys-typescale-title-large-tracking);
+  --text-title-l--font-weight: var(--md-sys-typescale-title-large-weight);
+  --text-title-m: var(--md-sys-typescale-title-medium-size);
+  --text-title-m--line-height: var(--md-sys-typescale-title-medium-line-height);
+  --text-title-m--letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+  --text-title-m--font-weight: var(--md-sys-typescale-title-medium-weight);
+  --text-title-s: var(--md-sys-typescale-title-small-size);
+  --text-title-s--line-height: var(--md-sys-typescale-title-small-line-height);
+  --text-title-s--letter-spacing: var(--md-sys-typescale-title-small-tracking);
+  --text-title-s--font-weight: var(--md-sys-typescale-title-small-weight);
+
+  --text-body-l: var(--md-sys-typescale-body-large-size);
+  --text-body-l--line-height: var(--md-sys-typescale-body-large-line-height);
+  --text-body-l--letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  --text-body-l--font-weight: var(--md-sys-typescale-body-large-weight);
+  --text-body-m: var(--md-sys-typescale-body-medium-size);
+  --text-body-m--line-height: var(--md-sys-typescale-body-medium-line-height);
+  --text-body-m--letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  --text-body-m--font-weight: var(--md-sys-typescale-body-medium-weight);
+  --text-body-s: var(--md-sys-typescale-body-small-size);
+  --text-body-s--line-height: var(--md-sys-typescale-body-small-line-height);
+  --text-body-s--letter-spacing: var(--md-sys-typescale-body-small-tracking);
+  --text-body-s--font-weight: var(--md-sys-typescale-body-small-weight);
+
+  --text-label-l: var(--md-sys-typescale-label-large-size);
+  --text-label-l--line-height: var(--md-sys-typescale-label-large-line-height);
+  --text-label-l--letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  --text-label-l--font-weight: var(--md-sys-typescale-label-large-weight);
+  --text-label-m: var(--md-sys-typescale-label-medium-size);
+  --text-label-m--line-height: var(--md-sys-typescale-label-medium-line-height);
+  --text-label-m--letter-spacing: var(--md-sys-typescale-label-medium-tracking);
+  --text-label-m--font-weight: var(--md-sys-typescale-label-medium-weight);
+  --text-label-s: var(--md-sys-typescale-label-small-size);
+  --text-label-s--line-height: var(--md-sys-typescale-label-small-line-height);
+  --text-label-s--letter-spacing: var(--md-sys-typescale-label-small-tracking);
+  --text-label-s--font-weight: var(--md-sys-typescale-label-small-weight);
+
+  /* Elevação (só FAB, menus e diálogos) */
+  --shadow-elevation-0: var(--md-sys-elevation-level0);
+  --shadow-elevation-1: var(--md-sys-elevation-level1);
+  --shadow-elevation-2: var(--md-sys-elevation-level2);
+  --shadow-elevation-3: var(--md-sys-elevation-level3);
+  --shadow-elevation-4: var(--md-sys-elevation-level4);
+  --shadow-elevation-5: var(--md-sys-elevation-level5);
+
+  /* Movimento: ease-emphasized, ease-standard… (durações via duration-(--md-sys-motion-duration-*)) */
+  --ease-emphasized: var(--md-sys-motion-easing-emphasized);
+  --ease-emphasized-decelerate: var(
+    --md-sys-motion-easing-emphasized-decelerate
+  );
+  --ease-emphasized-accelerate: var(
+    --md-sys-motion-easing-emphasized-accelerate
+  );
+  --ease-standard: var(--md-sys-motion-easing-standard);
+  --ease-standard-decelerate: var(--md-sys-motion-easing-standard-decelerate);
+  --ease-standard-accelerate: var(--md-sys-motion-easing-standard-accelerate);
 }
 
+/* Variáveis do shadcn apontando para os papéis M3 */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: var(--md-sys-color-surface);
+  --foreground: var(--md-sys-color-on-surface);
+  --card: var(--md-sys-color-surface-container-low);
+  --card-foreground: var(--md-sys-color-on-surface);
+  --popover: var(--md-sys-color-surface-container);
+  --popover-foreground: var(--md-sys-color-on-surface);
+  --primary: var(--md-sys-color-primary);
+  --primary-foreground: var(--md-sys-color-on-primary);
+  --secondary: var(--md-sys-color-secondary);
+  --secondary-foreground: var(--md-sys-color-on-secondary);
+  --muted: var(--md-sys-color-surface-container-highest);
+  --muted-foreground: var(--md-sys-color-on-surface-variant);
+  --accent: var(--md-sys-color-secondary-container);
+  --accent-foreground: var(--md-sys-color-on-secondary-container);
+  --destructive: var(--md-sys-color-error);
+  --border: var(--md-sys-color-outline-variant);
+  --input: var(--md-sys-color-outline);
+  --ring: var(--md-sys-color-secondary);
+  --radius: var(--md-sys-shape-corner-medium);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+/*
+ * Camada de estado do M3: sobreposição da cor do conteúdo (currentColor) com
+ * 8% no hover, 10% no foco e no toque e 16% ao arrastar ([data-dragging]).
+ */
+@utility state-layer {
+  position: relative;
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-duration-short2)
+      var(--md-sys-motion-easing-standard);
+  }
+
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled="true"], [data-disabled])::before {
+      opacity: var(--md-sys-state-hover-state-layer-opacity);
+    }
+  }
+
+  &:focus-visible::before {
+    opacity: var(--md-sys-state-focus-state-layer-opacity);
+  }
+
+  &:active:not(:disabled, [aria-disabled="true"], [data-disabled])::before {
+    opacity: var(--md-sys-state-pressed-state-layer-opacity);
+  }
+
+  &[data-dragging]::before {
+    opacity: var(--md-sys-state-dragged-state-layer-opacity);
+  }
+
+  /* Estado fixo para a galeria /design (data-preview="hover|focus|pressed"). */
+  &[data-preview="hover"]::before {
+    opacity: var(--md-sys-state-hover-state-layer-opacity);
+  }
+  &[data-preview="focus"]::before {
+    opacity: var(--md-sys-state-focus-state-layer-opacity);
+  }
+  &[data-preview="focus"] {
+    outline: 3px solid var(--md-sys-color-secondary);
+    outline-offset: 2px;
+  }
+  &[data-preview="pressed"]::before {
+    opacity: var(--md-sys-state-pressed-state-layer-opacity);
+  }
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
+
   html {
     @apply font-sans;
+  }
+
+  body {
+    @apply bg-surface text-body-m text-on-surface antialiased;
+  }
+
+  /* Indicador de foco do M3: contorno de 3px em secondary, afastado 2px. */
+  :focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Material Symbols Outlined: peso 400, grade 0, tamanho óptico 24.
+ * Fora de @layer de propósito: a classe do Google Fonts não tem camada e
+ * ganharia de qualquer regra em camada.
+ */
+.material-symbols-outlined[data-icon] {
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+.material-symbols-outlined[data-icon][data-filled="true"] {
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 24;
+}
+.material-symbols-outlined[data-icon][data-size="20"] {
+  font-size: var(--md-sys-icon-size-small);
+}
+.material-symbols-outlined[data-icon][data-size="24"] {
+  font-size: var(--md-sys-icon-size-medium);
+}
+.material-symbols-outlined[data-icon][data-size="40"] {
+  font-size: var(--md-sys-icon-size-large);
+}
+
+/* Movimento reduzido: sem animações nem transições. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
