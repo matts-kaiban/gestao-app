@@ -27,6 +27,11 @@ export const queryKeys = {
   categories: {
     all: ["categories"] as const,
   },
+  inbox: {
+    all: ["inbox"] as const,
+    /** Itens novos da caixa de entrada. */
+    new: ["inbox", "new"] as const,
+  },
 };
 
 /**

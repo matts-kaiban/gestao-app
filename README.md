@@ -49,3 +49,30 @@ Rotas públicas: `/login`, `/auth/*` e `/design`; o resto exige sessão (`proxy.
 3. **Opcional, Google:** em **Providers → Google**, ative com o cliente OAuth do Google Cloud (pessoal, gratuito) e defina `NEXT_PUBLIC_AUTH_GOOGLE=true` no `.env.local` e na Vercel. Sem essa variável, o botão "Entrar com Google" não aparece.
 
 Os testes E2E sobem o servidor com `NEXT_DIST_DIR=.next-e2e`, numa pasta de build separada da `.next`: rodar `pnpm build` ou `pnpm dev` antes não trava o `pnpm test:e2e`.
+
+## Captura rápida e PWA
+
+- `/capturar` é uma página mínima (sem menu) para anotar uma ideia: digite e aperte **Enter**. **Shift+Enter** pula linha; **Ctrl+Enter** salva e abre a Caixa para processar. Se o salvamento falhar, o texto não se perde: fica no campo e em um rascunho local, e volta na próxima vez que a captura abrir.
+- O botão **Capturar** do app abre a mesma captura num diálogo (no celular, numa folha na parte de baixo).
+- Os ícones (`public/icons/`) são gerados por `pnpm icons` a partir do glifo `task_alt` do Material Symbols e da cor primária do tema. O manifesto (`app/manifest.ts`) lê as cores de `styles/m3-tokens.css`.
+- O service worker (`public/sw.js`) só serve para o app ser instalável: ele não guarda páginas nem dados em cache, e só é registrado em produção (`pnpm build` + `pnpm start`, ou no site da Vercel).
+
+### Atalho de teclado no Windows
+
+Objetivo: estudando ou trabalhando em outra janela, apertar uma tecla e cair direto na captura. O Windows não deixa um site criar atalhos globais, mas deixa dar uma **tecla de atalho** a qualquer ícone do Menu Iniciar. Por isso o caminho é instalar o app e dar a tecla de atalho ao ícone dele.
+
+> Os passos abaixo seguem o comportamento padrão do Windows 11 e do Edge/Chrome, mas **não foram testados na instalação real do Matheus**. Os pontos marcados com *(não verificado)* podem variar com a versão.
+
+1. **Instale o app.** Abra o site do Gestão App (o endereço da Vercel) no **Edge** ou no **Chrome**, entre na sua conta e instale:
+   - Edge: menu **⋯** → **Aplicativos** → **Instalar este site como um aplicativo**.
+   - Chrome: ícone de instalar na barra de endereço (ou menu **⋮** → **Transmitir, salvar e compartilhar** → **Instalar página como aplicativo**).
+   - Confirme com **Instalar**. O app abre numa janela própria, sem abas.
+2. **Ache o app no Menu Iniciar.** Aperte a tecla **Windows**, digite `Gestão App` e confirme que o ícone aparece.
+3. **Abra a pasta do atalho.** Clique com o botão direito no ícone **Gestão App** → **Abrir local do arquivo**. Abre uma pasta com o atalho do app *(não verificado: em algumas versões o Windows 11 precisa de **Mostrar mais opções** antes)*.
+4. **Defina a tecla de atalho.** Na pasta, clique com o botão direito no atalho **Gestão App** → **Propriedades** → aba **Atalho** → campo **Tecla de atalho**. Clique nele e aperte a combinação, por exemplo `Ctrl` + `Alt` + `Espaço`. O Windows escreve `Ctrl + Alt + Espaço` no campo. Clique em **OK**.
+   - Use sempre `Ctrl` + `Alt` (ou `Ctrl` + `Shift`) com outra tecla, para não bater com os atalhos dos programas. Se a combinação já estiver em uso, o atalho antigo dela deixa de funcionar *(não verificado)*.
+5. **Faça o atalho abrir direto na captura.** Sem este passo, a tecla abre o app na tela inicial (Hoje). Há três jeitos:
+   - **Pelo ícone do app (atalho do manifesto):** com o app instalado, clique com o botão direito no ícone **Gestão App** (na barra de tarefas ou no Menu Iniciar) e escolha **Capturar**. Esse item vem do manifesto (`shortcuts`). Fixe o app na barra de tarefas se quiser o menu sempre à mão. Esse caminho abre a captura, mas **não** liga a tecla de atalho: serve de alternativa ao teclado *(não verificado)*.
+   - **Editando o destino do atalho:** em **Propriedades** → aba **Atalho**, o campo **Destino** termina com algo como `--app-id=...` ou `--app=https://seu-app.vercel.app/hoje`. Troque o final do endereço para `/capturar` (ou acrescente `--app=https://seu-app.vercel.app/capturar` no fim, mantendo o que já estava antes) e clique em **OK** *(não verificado: o texto exato do campo **Destino** varia com o navegador; se ele só tiver `--app-id=`, use o terceiro jeito)*.
+   - **Atalho novo só para captura (o mais garantido):** na área de trabalho, clique com o botão direito → **Novo** → **Atalho**. Em **Local do item**, cole o caminho do navegador seguido do endereço, por exemplo `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app=https://seu-app.vercel.app/capturar`. Dê o nome `Capturar ideia`, depois repita o passo 4 nesse atalho para dar a tecla `Ctrl + Alt + Espaço`. O caminho do Edge ou do Chrome pode ser outro no seu computador.
+6. **Teste.** Aperte a tecla de atalho de qualquer janela: deve abrir a janela da captura, com o cursor já no campo. Digite, aperte **Enter** e a janela fecha sozinha. Se ela ficar aberta mostrando "Salvo", é porque não foi aberta como janela de aplicativo: isso é normal, o campo é limpo para a próxima ideia.

@@ -97,9 +97,14 @@ test.describe("shell do app", () => {
     expect(overflow).toBe(0);
   });
 
-  test("o FAB Capturar leva para /capturar", async ({ page }) => {
+  test("o FAB Capturar abre a captura rápida sem sair da página", async ({
+    page,
+  }) => {
     await page.goto("/projetos");
     await page.getByRole("button", { name: "Capturar" }).click();
-    await expect(page).toHaveURL(/\/capturar$/);
+    await expect(
+      page.getByRole("dialog", { name: "Capturar ideia" }),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/projetos$/);
   });
 });

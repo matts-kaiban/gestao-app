@@ -13,6 +13,12 @@ import {
 } from "./attachments";
 import { listBoardTasks } from "./board";
 import { listCategories } from "./categories";
+import {
+  discardInboxItem,
+  listInbox,
+  restoreInboxItem,
+  type InboxRow,
+} from "./inbox";
 import type { ProjectStatus, Sb } from "./mappers";
 import {
   createProject,
@@ -80,6 +86,48 @@ export function useCategories() {
   return useQuery({
     queryKey: queryKeys.categories.all,
     queryFn: () => listCategories(browserSupabase()),
+  });
+}
+
+/** Itens novos da caixa de entrada, do mais recente ao mais antigo. */
+export function useInbox() {
+  return useQuery({
+    queryKey: queryKeys.inbox.new,
+    queryFn: () => listInbox(browserSupabase(), "new"),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * Descarta ou restaura (desfazer) um item da caixa. O descarte some da lista na
+ * hora e volta se o salvamento falhar.
+ */
+export function useInboxMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: { type: "discard" | "restore"; id: string }) => {
+      const sb = browserSupabase();
+      if (action.type === "discard") await discardInboxItem(sb, action.id);
+      else await restoreInboxItem(sb, action.id);
+    },
+    onMutate: async (action) => {
+      if (action.type !== "discard") return {};
+      await queryClient.cancelQueries({ queryKey: queryKeys.inbox.new });
+      const previous = queryClient.getQueryData<InboxRow[]>(
+        queryKeys.inbox.new,
+      );
+      queryClient.setQueryData<InboxRow[]>(
+        queryKeys.inbox.new,
+        previous?.filter((row) => row.id !== action.id),
+      );
+      return { previous };
+    },
+    onError: (_error, _action, context) => {
+      if (context?.previous)
+        queryClient.setQueryData(queryKeys.inbox.new, context.previous);
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all }),
   });
 }
 

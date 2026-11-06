@@ -1,11 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Suspense, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { CaptureDialog } from "@/components/inbox/CaptureDialog";
 import { Fab } from "@/components/m3/fab";
 import { NavigationBar } from "@/components/m3/navigation-bar";
 import type { NavItem } from "@/components/m3/navigation-items";
 import { NavigationRail } from "@/components/m3/navigation-rail";
+import { queryKeys } from "@/lib/data/query-keys";
 
 export const APP_NAV_ITEMS: NavItem[] = [
   { href: "/hoje", icon: "today", label: "Hoje" },
@@ -19,7 +22,8 @@ export const APP_NAV_ITEMS: NavItem[] = [
 // Shell do app autenticado: navigation rail a partir da largura média (sm),
 // navigation bar no celular e o FAB "Capturar" sempre visível.
 export function AppShell({ children }: { children: ReactNode }) {
-  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [captureOpen, setCaptureOpen] = useState(false);
 
   return (
     <div className="flex min-h-dvh flex-1 bg-surface text-on-surface">
@@ -48,12 +52,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Suspense>
       </div>
 
-      {/* Tarefa 10 troca a navegação pela captura rápida no próprio lugar. */}
       <Fab
         icon="add"
         label="Capturar"
-        onClick={() => router.push("/capturar")}
+        onClick={() => setCaptureOpen(true)}
         className="fixed right-4 bottom-24 z-20 sm:right-6 sm:bottom-6"
+      />
+      <CaptureDialog
+        open={captureOpen}
+        onOpenChange={setCaptureOpen}
+        onSaved={() => {
+          setCaptureOpen(false);
+          toast("Ideia salva na caixa de entrada");
+          void queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all });
+        }}
       />
     </div>
   );

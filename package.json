@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "theme": "tsx scripts/generate-theme.ts"
+    "theme": "tsx scripts/generate-theme.ts",
+    "icons": "tsx scripts/generate-icons.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@material-symbols/svg-400": "^0.48.3",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24.19.2",
@@ -48,6 +50,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "prettier": "^3.9.10",
+    "sharp": "^0.35.5",
     "supabase": "^3.0.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
