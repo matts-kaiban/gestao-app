@@ -13,11 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { Textarea } from "@/components/ui/textarea";
-import { AiRequestError, aiErrorMessage } from "@/lib/ai/client";
+import { aiErrorMessage } from "@/lib/ai/client";
 import {
   useEndSession,
   useProjectBundle,
-  useSuggestResumeNote,
+  useResumeNoteSuggestion,
 } from "@/lib/data/hooks";
 
 export type EndSessionDialogProps = {
@@ -30,9 +30,6 @@ export type EndSessionDialogProps = {
   alreadyEnded?: boolean;
   title?: string;
 };
-
-const LIMIT_MESSAGE =
-  "A IA gratuita atingiu o limite agora. Você pode escrever a nota.";
 
 /**
  * Pede a nota de retomada ao encerrar uma sessão (P6): campo livre, "Sugerir
@@ -70,26 +67,35 @@ function EndSessionForm({
   const fieldId = useId();
   const [note, setNote] = useState("");
   const { data: bundle } = useProjectBundle(projectId);
-  const suggest = useSuggestResumeNote();
   const end = useEndSession();
-  const requested = useRef(false);
+  const applied = useRef(false);
+  // Erro da sugestão automática é só uma dica; o do botão é um alerta.
+  const [explicit, setExplicit] = useState(false);
 
   // Projeto marcado "Não enviar para a IA": sem botão e sem chamada (TRD 5.4).
   const aiAllowed = bundle ? !bundle.project.ai_disabled : null;
+  // Em cache por projeto + última nota: reabrir não chama a IA de novo.
+  const suggest = useResumeNoteSuggestion(
+    projectId,
+    bundle?.latestNote?.id ?? null,
+    aiAllowed === true,
+  );
 
-  const requestSuggestion = () =>
-    suggest.mutate(projectId, {
-      // Só preenche se a pessoa ainda não digitou nada.
-      onSuccess: ({ text }) => setNote((current) => (current.trim() ? current : text)),
-    });
-
-  // A sugestão vem já ao abrir; "Sugerir com IA" pede outra.
+  // A sugestão chega ao abrir; só preenche se a pessoa ainda não digitou nada.
+  const suggestedText = suggest.data?.text;
   useEffect(() => {
-    if (aiAllowed !== true || requested.current) return;
-    requested.current = true;
-    requestSuggestion();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aiAllowed]);
+    if (!suggestedText || applied.current) return;
+    applied.current = true;
+    setNote((current) => (current.trim() ? current : suggestedText));
+  }, [suggestedText]);
+
+  // "Sugerir com IA": pede outra de propósito e troca o texto do campo.
+  const requestAnother = () => {
+    setExplicit(true);
+    void suggest.refetch().then((result) => {
+      if (result.data) setNote(result.data.text);
+    });
+  };
 
   const text = note.trim();
   const busy = end.isPending;
@@ -106,11 +112,8 @@ function EndSessionForm({
       },
     );
 
-  const suggestError = suggest.isError
-    ? suggest.error instanceof AiRequestError && suggest.error.status === 503
-      ? LIMIT_MESSAGE
-      : aiErrorMessage(suggest.error)
-    : null;
+  const suggestError = suggest.isError ? aiErrorMessage(suggest.error) : null;
+  const generating = suggest.isFetching;
 
   return (
     <>
@@ -134,22 +137,28 @@ function EndSessionForm({
           maxLength={2000}
           autoFocus
         />
-        {suggest.isPending && (
+        {generating && (
           <p role="status" className="text-body-s text-on-surface-variant">
             Gerando sugestão…
           </p>
         )}
-        {suggestError && (
-          <p role="alert" className="text-body-s text-error">
-            {suggestError}
-          </p>
-        )}
+        {!generating &&
+          suggestError &&
+          (explicit ? (
+            <p role="alert" className="text-body-s text-error">
+              {suggestError}
+            </p>
+          ) : (
+            <p data-testid="suggest-hint" className="text-body-s text-on-surface-variant">
+              {suggestError}
+            </p>
+          ))}
         {aiAllowed && (
           <Button
             variant="tonal"
             className="self-start"
-            disabled={suggest.isPending || busy}
-            onClick={requestSuggestion}
+            disabled={generating || busy}
+            onClick={requestAnother}
           >
             <Icon name="auto_awesome" size={20} />
             Sugerir com IA

@@ -90,6 +90,76 @@ test.describe("sessão de trabalho e ponto de retomada", () => {
     expect(count).toBe(0);
   });
 
+  test("reabrir o diálogo reaproveita a sugestão; só 'Sugerir com IA' chama a IA de novo", async ({
+    page,
+    seedClient,
+  }) => {
+    const { id } = await newProject(seedClient, "Cache");
+    let calls = 0;
+    await page.route("**/api/ai/resume-note", async (route) => {
+      calls++;
+      await route.continue();
+    });
+    await page.goto(`/projetos/${id}`);
+    const card = page.getByRole("region", { name: "Onde você parou" });
+    await card.getByRole("button", { name: "Continuar" }).click({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+
+    const open = async () => {
+      await card.getByRole("button", { name: "Encerrar sessão" }).click();
+      const dialog = page.getByRole("dialog", { name: "Encerrar sessão" });
+      await expect(
+        dialog.getByRole("textbox", { name: "Nota de retomada" }),
+      ).toHaveValue(/Terminei o wireframe/, { timeout: NAVIGATION_TIMEOUT });
+      return dialog;
+    };
+
+    const dialog = await open();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await open();
+    expect(calls).toBe(1);
+
+    await page
+      .getByRole("dialog", { name: "Encerrar sessão" })
+      .getByRole("button", { name: "Sugerir com IA" })
+      .click();
+    await expect.poll(() => calls).toBe(2);
+  });
+
+  test("limite da IA na sugestão automática vira dica discreta, sem alerta", async ({
+    page,
+    seedClient,
+  }) => {
+    const { id } = await newProject(seedClient, "Limite");
+    await page.route("**/api/ai/resume-note", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "A IA gratuita atingiu o limite agora. Você pode escrever a nota.",
+        }),
+      }),
+    );
+    await page.goto(`/projetos/${id}`);
+    const card = page.getByRole("region", { name: "Onde você parou" });
+    await card.getByRole("button", { name: "Continuar" }).click({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+    await card.getByRole("button", { name: "Encerrar sessão" }).click();
+    const dialog = page.getByRole("dialog", { name: "Encerrar sessão" });
+    await expect(dialog.getByTestId("suggest-hint")).toHaveText(
+      "A IA gratuita atingiu o limite agora. Você pode escrever a nota.",
+      { timeout: NAVIGATION_TIMEOUT },
+    );
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await dialog
+      .getByRole("textbox", { name: "Nota de retomada" })
+      .fill("Escrevi eu mesmo");
+    await expect(dialog.getByRole("button", { name: "Salvar" })).toBeEnabled();
+  });
+
   test("trocar de projeto encerra a sessão anterior e pede a nota (Pular); a central avisa que faltou a nota", async ({
     page,
     seedClient,

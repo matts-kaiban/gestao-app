@@ -174,7 +174,14 @@ export async function endSession(
   const session = must(
     await sb.from("work_sessions").select("*").eq("id", sessionId).single(),
   );
-  await closeSession(sb, sessionId, new Date().toISOString());
+  // Sessão que já estava parada há 2 h termina na última atividade, não agora.
+  const now = new Date();
+  const state = stateOf(session, now);
+  await closeSession(
+    sb,
+    sessionId,
+    state.expired ? session.last_activity_at : now.toISOString(),
+  );
 
   const text = note?.trim();
   if (!text) return;

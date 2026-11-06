@@ -46,6 +46,9 @@ export const queryKeys = {
   ai: {
     /** Classificação de um item da caixa (uma chamada por item aberto). */
     classify: (inboxItemId: string) => ["ai", "classify", inboxItemId] as const,
+    /** Nota sugerida do projeto desde a última nota (`null` = ainda sem nota). */
+    resumeNote: (projectId: string, lastNoteId: string | null) =>
+      ["ai", "resume-note", projectId, lastNoteId ?? "none"] as const,
   },
 };
 

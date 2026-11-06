@@ -579,9 +579,25 @@ export function useResumeNotes(projectId: string, limit: number, enabled = true)
   });
 }
 
-/** Pede à IA uma nota de retomada para o projeto (só sugere). */
-export function useSuggestResumeNote() {
-  return useMutation({ mutationFn: requestResumeNote });
+/**
+ * Nota de retomada sugerida pela IA (só sugere). Fica em cache por projeto e
+ * "desde a última nota": reabrir o diálogo reaproveita a sugestão, sem nova
+ * chamada. `refetch` pede outra.
+ */
+export function useResumeNoteSuggestion(
+  projectId: string,
+  lastNoteId: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: queryKeys.ai.resumeNote(projectId, lastNoteId),
+    queryFn: () => requestResumeNote(projectId),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 60 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
 }
 
 /** Adiciona ou remove links de apoio do projeto. */

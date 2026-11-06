@@ -231,6 +231,19 @@ describe.skipIf(!hasTestEnv)("sessões de trabalho", () => {
     expect(await projectNeedsNote(client, project)).toBe(false);
   });
 
+  it("endSession numa sessão já expirada fecha em last_activity_at, não agora", async () => {
+    await closeAll();
+    const last = new Date(Date.now() - 3 * HOUR);
+    const { session } = await startSession(client, projectA, last);
+    await endSession(client, session.id);
+    const { data } = await client
+      .from("work_sessions")
+      .select("ended_at")
+      .eq("id", session.id)
+      .single();
+    expect(Date.parse(data!.ended_at!)).toBe(last.getTime());
+  });
+
   it("listResumeNotes: mais nova primeiro, limitada, com hasMore", async () => {
     const project = await newProject("Projeto diário");
     const rows = [1, 2, 3].map((n) => ({

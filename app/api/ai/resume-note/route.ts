@@ -5,11 +5,7 @@ import {
   MAX_RESUME_EVENTS,
   toResumeEvents,
 } from "@/lib/ai/prompts/resume-note";
-import {
-  AI_UNAVAILABLE_MESSAGE,
-  AiUnavailableError,
-  generateStructured,
-} from "@/lib/ai/provider";
+import { AiUnavailableError, generateStructured } from "@/lib/ai/provider";
 import { resumeNoteSchema } from "@/lib/ai/schemas";
 import { recordSuggestion } from "@/lib/data/ai-suggestions";
 import { must, TASK_COLUMNS, toDomainStage, toDomainTask } from "@/lib/data/mappers";
@@ -20,6 +16,10 @@ import { requireUser } from "@/lib/supabase/server";
 // são aceitas. O runtime padrão já é Node.js e um POST nunca é cacheado.
 
 const bodySchema = z.object({ projectId: z.uuid() });
+
+/** A mensagem do plano ("o item continua na caixa") vale só para as rotas da caixa. */
+const RESUME_NOTE_UNAVAILABLE_MESSAGE =
+  "A IA gratuita atingiu o limite agora. Você pode escrever a nota.";
 
 function jsonError(error: string, status: number): Response {
   return Response.json({ error }, { status });
@@ -109,7 +109,7 @@ export async function POST(request: Request): Promise<Response> {
     if (e instanceof AiUnavailableError) {
       // Só provedor, modelo, motivo e status: nunca o texto do usuário.
       console.warn(`[ia] resume-note indisponível: ${e.summary}`);
-      return jsonError(AI_UNAVAILABLE_MESSAGE, 503);
+      return jsonError(RESUME_NOTE_UNAVAILABLE_MESSAGE, 503);
     }
     console.error("[ia] resume-note falhou", e);
     return jsonError(

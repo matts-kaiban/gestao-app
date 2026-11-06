@@ -32,7 +32,7 @@ import {
 } from "./helpers";
 
 const LIMIT_MESSAGE =
-  "A IA gratuita atingiu o limite agora. O item continua na caixa de entrada.";
+  "A IA gratuita atingiu o limite agora. Você pode escrever a nota.";
 
 function noteRequest(body: unknown): Request {
   return new Request("http://localhost/api/ai/resume-note", {
