@@ -44,10 +44,32 @@ export default async function globalSetup(config: FullConfig) {
     email_confirm: true,
   });
   if (error || !data.user) throw error ?? new Error("createUser sem usuário");
-  process.env[E2E_USER_ID] = data.user.id;
+  const userId = data.user.id;
+
+  try {
+    await writeSessionState(env, email, password, config);
+  } catch (setupError) {
+    // O teardown não roda se o setup falhar: apaga o usuário aqui para não vazar.
+    const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+    if (deleteError)
+      console.error(
+        `[e2e] Usuário de teste ${userId} não foi apagado.`,
+        deleteError,
+      );
+    throw setupError;
+  }
+  process.env[E2E_USER_ID] = userId;
   process.env[E2E_USER_EMAIL] = email;
   process.env[E2E_USER_PASSWORD] = password;
+}
 
+/** Entra como o usuário e grava os cookies de sessão em AUTH_STATE_FILE. */
+async function writeSessionState(
+  env: NonNullable<ReturnType<typeof testSupabaseEnv>>,
+  email: string,
+  password: string,
+  config: FullConfig,
+) {
   // Pote de cookies em memória: o createServerClient escreve aqui ao entrar.
   const jar = new Map<string, CookieToSet>();
   const supabase = createServerClient(env.url, env.anonKey, {

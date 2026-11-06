@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { ProgressTask } from "@/lib/domain/progress";
 import type { Database, Json, Tables } from "@/lib/supabase/database.types";
 import type {
   DomainStage,
@@ -124,6 +125,17 @@ export function toDomainTask(row: TaskRow): DomainTask {
     dueDate: toDateOnly(row.due_date),
     recurrence: parseRecurrence(row.recurrence),
     completedAt: toIsoTimestamp(row.completed_at),
+  };
+}
+
+/** Só os campos que o progresso usa (consulta leve da lista de projetos). */
+export function toProgressTask(
+  row: Pick<TaskRow, "weight" | "status" | "recurrence">,
+): ProgressTask {
+  return {
+    weight: toWeight(row.weight),
+    status: toStatus(row.status),
+    recurrence: parseRecurrence(row.recurrence),
   };
 }
 

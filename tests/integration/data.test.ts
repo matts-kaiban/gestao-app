@@ -204,6 +204,47 @@ describe.skipIf(!hasTestEnv)("camada de dados", () => {
     expect(onlyArchived[0].progress).toBe(0);
   });
 
+  it("listProjects pagina as tarefas: o progresso fica certo além de uma página", async () => {
+    const projectId = await createProjectFromStructure(
+      sb,
+      {
+        name: "Muitas tarefas",
+        stages: [
+          {
+            name: "Única",
+            tasks: [
+              { title: "a", weight: 1 },
+              { title: "b", weight: 2 },
+              { title: "c", weight: 3 },
+              { title: "d", weight: 1 },
+              { title: "e", weight: 3 },
+            ],
+          },
+        ],
+      },
+      "user",
+    );
+    const { tasks } = await getProjectBundle(sb, projectId);
+    for (const title of ["c", "e"]) {
+      await updateTask(sb, tasks.find((t) => t.title === title)!.id, {
+        status: "done",
+      });
+    }
+
+    // Página de 2 linhas: as tarefas desse usuário ocupam várias páginas.
+    const { count } = await sb
+      .from("tasks")
+      .select("id", { count: "exact", head: true });
+    expect(count).toBeGreaterThan(4);
+
+    const paged = await listProjects(sb, { taskPageSize: 2 });
+    const single = await listProjects(sb);
+    expect(paged.find((p) => p.id === projectId)!.progress).toBe(60); // 6 de 10
+    expect(paged.map((p) => [p.id, p.progress])).toEqual(
+      single.map((p) => [p.id, p.progress]),
+    );
+  });
+
   it("getProjectBundle traz links e a nota de retomada mais recente", async () => {
     const projectId = await createProject(sb, {
       name: "Com links",

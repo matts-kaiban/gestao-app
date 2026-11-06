@@ -1,4 +1,4 @@
-import { projectProgress } from "@/lib/domain/progress";
+import { projectProgress, type ProgressTask } from "@/lib/domain/progress";
 import type { DomainStage, DomainTask, Weight } from "@/lib/domain/types";
 import {
   check,
@@ -7,6 +7,7 @@ import {
   TASK_COLUMNS,
   toDomainStage,
   toDomainTask,
+  toProgressTask,
   type ProjectLinkRow,
   type ProjectRow,
   type ProjectStatus,
@@ -49,10 +50,13 @@ export type StructureInput = {
 /** Status mostrados por padrão na lista de projetos. */
 export const DEFAULT_PROJECT_STATUSES: ProjectStatus[] = ["active", "paused"];
 
+/** Linhas por página ao ler tarefas (o max-rows padrão do PostgREST é 1000). */
+export const TASK_PAGE_SIZE = 1000;
+
 /** Projetos (padrão: ativos e pausados) com o progresso ponderado de cada um. */
 export async function listProjects(
   sb: Sb,
-  opts: { status?: ProjectStatus[] } = {},
+  opts: { status?: ProjectStatus[]; taskPageSize?: number } = {},
 ): Promise<ProjectWithProgress[]> {
   const statuses = opts.status ?? DEFAULT_PROJECT_STATUSES;
   const projects = must(
@@ -64,27 +68,54 @@ export async function listProjects(
   );
   if (projects.length === 0) return [];
 
-  const rows = must(
-    await sb
-      .from("tasks")
-      .select(TASK_COLUMNS)
-      .in(
-        "project_id",
-        projects.map((p) => p.id),
-      ),
+  const byProject = await progressTasksByProject(
+    sb,
+    statuses,
+    opts.taskPageSize ?? TASK_PAGE_SIZE,
   );
-  const byProject = new Map<string, DomainTask[]>();
-  for (const row of rows) {
-    const task = toDomainTask(row);
-    const list = byProject.get(task.projectId!) ?? [];
-    list.push(task);
-    byProject.set(task.projectId!, list);
-  }
-
   return projects.map((project) => ({
     ...project,
     progress: projectProgress(byProject.get(project.id) ?? []),
   }));
+}
+
+/**
+ * Tarefas (só os campos do progresso) dos projetos com esses status, agrupadas
+ * por projeto. O filtro vai pelo join com `projects` (URL curta, sem lista de
+ * ids) e a leitura é paginada até o total contado, para o max-rows do PostgREST
+ * nunca cortar linhas em silêncio.
+ */
+async function progressTasksByProject(
+  sb: Sb,
+  statuses: ProjectStatus[],
+  pageSize: number,
+): Promise<Map<string, ProgressTask[]>> {
+  const byProject = new Map<string, ProgressTask[]>();
+  let total = Infinity;
+  for (let from = 0; from < total;) {
+    const { data, error, count } = await sb
+      .from("tasks")
+      .select(
+        "id, project_id, weight, status, recurrence, projects!inner(status)",
+        {
+          count: "exact",
+        },
+      )
+      .in("projects.status", statuses)
+      .order("id")
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (count === null) throw new Error("O Supabase não devolveu a contagem");
+    total = count;
+    if (data.length === 0) break;
+    from += data.length;
+    for (const row of data) {
+      const list = byProject.get(row.project_id!) ?? [];
+      list.push(toProgressTask(row));
+      byProject.set(row.project_id!, list);
+    }
+  }
+  return byProject;
 }
 
 /** Tudo o que a central do projeto precisa, em consultas paralelas. */
@@ -182,8 +213,25 @@ export async function createProjectFromStructure(
       );
     }
   } catch (error) {
-    await sb.from("projects").delete().eq("id", projectId);
+    await rollbackProject(sb, projectId);
     throw error;
   }
   return projectId;
+}
+
+/** Desfaz a criação; se nem isso der certo, avisa no console com o id do órfão. */
+async function rollbackProject(sb: Sb, projectId: string): Promise<void> {
+  let rollbackError: unknown;
+  try {
+    rollbackError = (await sb.from("projects").delete().eq("id", projectId))
+      .error;
+  } catch (e) {
+    rollbackError = e;
+  }
+  if (rollbackError) {
+    console.error(
+      `[createProjectFromStructure] Falha ao desfazer: o projeto ${projectId} ficou órfão.`,
+      rollbackError,
+    );
+  }
 }
