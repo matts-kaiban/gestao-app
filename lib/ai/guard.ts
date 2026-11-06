@@ -1,3 +1,4 @@
+import "server-only";
 import type { Sb } from "@/lib/data/mappers";
 
 export const AI_DISABLED_MESSAGE =

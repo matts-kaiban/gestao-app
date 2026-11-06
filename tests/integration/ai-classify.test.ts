@@ -152,6 +152,15 @@ describe.skipIf(!hasTestEnv)("POST /api/ai/classify", () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: LIMIT_MESSAGE });
 
+    // Uma linha no log com o resumo das falhas, sem o texto do usuário.
+    const logged = vi.mocked(console.warn).mock.calls.map((c) => c.join(" "));
+    expect(logged).toContainEqual(
+      expect.stringMatching(
+        /^\[ia\] classify indisponível: nenhum provedor configurado/,
+      ),
+    );
+    expect(logged.join("\n")).not.toContain("pagar o boleto da luz");
+
     const { data: still } = await client
       .from("inbox_items")
       .select("status")

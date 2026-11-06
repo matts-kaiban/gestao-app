@@ -11,24 +11,48 @@ export const AI_ROUTES = [
 ] as const;
 export type AiRoute = (typeof AI_ROUTES)[number];
 
+// Estes esquemas viram o JSON Schema enviado ao Gemini/Groq (saída estruturada).
+// Só usamos palavras-chave aceitas pelo Gemini: type (inclusive ["string","null"]),
+// enum, properties, required, additionalProperties, items, minItems, description.
+// Regras sem equivalente seguro (texto não vazio, número > 0, data real) ficam em
+// `refine`, que é validado aqui no servidor e não aparece no JSON Schema.
+// O teste "esquema enviado ao provedor" em tests/unit/ai/provider.test.ts garante isso.
+
 /** Peso de tarefa: leve = 1, média = 2, pesada = 3. */
 const weight = z
   .literal([1, 2, 3])
   .describe("Peso da tarefa: 1 = leve, 2 = média, 3 = pesada");
 
+/** Texto obrigatório: sem espaços nas pontas e não vazio. */
+function text() {
+  return z
+    .string()
+    .trim()
+    .refine((value) => value.length > 0, "Não pode ficar vazio");
+}
+
+/** `YYYY-MM-DD` de uma data que existe no calendário. */
+function isDateOnly(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+
 /**
  * Campo opcional que tolera `null`: modelos menores costumam mandar `null` em
- * vez de omitir o campo. O resultado nunca carrega `null`, só ausente.
+ * vez de omitir o campo. No JSON Schema vira `type: ["string","null"]` fora do
+ * `required`; o resultado nunca carrega `null`, só ausente.
  */
-function optional<T extends z.ZodType<string>>(schema: T) {
+function optional<T extends z.ZodType<string>>(schema: T, description: string) {
   return schema
     .nullish()
     .transform((value) => value ?? undefined)
-    .optional();
+    .optional()
+    .describe(description);
 }
 
 const taskSchema = z.object({
-  title: z.string().trim().min(1).describe("Tarefa pequena e acionável"),
+  title: text().describe("Tarefa pequena e acionável"),
   weight,
 });
 
@@ -37,17 +61,18 @@ export const classifySchema = z.object({
   kind: z
     .enum(["task", "project"])
     .describe("task = tarefa simples; project = projeto complexo"),
-  title: z.string().trim().min(1).describe("Título limpo e curto"),
+  title: text().describe("Título limpo e curto"),
   weight,
-  projectId: optional(z.string()).describe(
+  projectId: optional(
+    z.string(),
     "id de um projeto ativo da lista, se a tarefa pertencer a ele",
   ),
-  categoryId: optional(z.string()).describe("id de uma categoria da lista"),
+  categoryId: optional(z.string(), "id de uma categoria da lista"),
   questions: z
     .array(
       z.object({
-        id: z.string().trim().min(1),
-        text: z.string().trim().min(1),
+        id: text(),
+        text: text(),
         options: z.array(z.string()),
       }),
     )
@@ -56,19 +81,20 @@ export const classifySchema = z.object({
 
 /** IA4/IA5: etapas em ordem, cada uma com tarefas pesadas e semanas. */
 export const breakdownSchema = z.object({
-  name: z.string().trim().min(1),
-  categoryId: optional(z.string()),
+  name: text(),
+  categoryId: optional(z.string(), "id de uma categoria da lista"),
   deadline: optional(
-    z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .describe("Prazo no formato YYYY-MM-DD"),
+    z.string().refine(isDateOnly, "Data inválida (use YYYY-MM-DD)"),
+    "Prazo no formato YYYY-MM-DD, se houver",
   ),
   stages: z
     .array(
       z.object({
-        name: z.string().trim().min(1),
-        estWeeks: z.number().positive().describe("Duração estimada em semanas"),
+        name: text(),
+        estWeeks: z
+          .number()
+          .refine((value) => value > 0, "Precisa ser maior que zero")
+          .describe("Duração estimada em semanas (maior que zero)"),
         tasks: z.array(taskSchema).min(1),
       }),
     )
@@ -82,7 +108,7 @@ export const taskListSchema = z.object({
 
 /** P6: nota de retomada sugerida. */
 export const resumeNoteSchema = z.object({
-  text: z.string().trim().min(1),
+  text: text(),
 });
 
 export type ClassifyResult = z.infer<typeof classifySchema>;

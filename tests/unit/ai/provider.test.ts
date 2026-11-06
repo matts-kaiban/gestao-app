@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import { z, type ZodType } from "zod";
 import {
   AiUnavailableError,
   generateStructured,
@@ -9,7 +11,13 @@ import {
   resolveProviders,
   type ProviderCandidate,
 } from "@/lib/ai/provider";
-import { classifySchema } from "@/lib/ai/schemas";
+import {
+  AI_ROUTES,
+  breakdownSchema,
+  classifySchema,
+  routeSchemas,
+  type AiRoute,
+} from "@/lib/ai/schemas";
 
 const schema = z.object({ title: z.string(), weight: z.literal([1, 2, 3]) });
 const VALID = JSON.stringify({ title: "Pagar boleto", weight: 1 });
@@ -167,7 +175,203 @@ describe("generateStructured", () => {
   });
 });
 
+describe("AiUnavailableError", () => {
+  it("resume provedor, modelo, motivo e status, sem o prompt", async () => {
+    const c = candidates([apiError(429)], [apiError(400)]);
+    const error = await generateStructured(ARGS, {
+      providers: c.providers,
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AiUnavailableError);
+    const summary = (error as AiUnavailableError).summary;
+    expect(summary).toBe(
+      "google/gemini-teste=rate-limit (HTTP 429); groq/groq-teste=client-error (HTTP 400)",
+    );
+    expect(summary).not.toContain("pagar boleto");
+  });
+
+  it("sem provedores, o resumo diz que nada está configurado", async () => {
+    const error = await generateStructured(ARGS, { providers: [] }).catch(
+      (e: unknown) => e,
+    );
+    expect((error as AiUnavailableError).summary).toMatch(
+      /nenhum provedor configurado/,
+    );
+  });
+});
+
+/** Modelo falso que guarda o `responseFormat` (JSON Schema) enviado pelo SDK. */
+function capturingModel(text: string) {
+  const formats: unknown[] = [];
+  const model = new MockLanguageModelV4({
+    doGenerate: async (options) => {
+      formats.push(options.responseFormat);
+      return {
+        content: [{ type: "text", text }],
+        finishReason: { unified: "stop", raw: undefined },
+        usage: {
+          inputTokens: {
+            total: 1,
+            noCache: 1,
+            cacheRead: undefined,
+            cacheWrite: undefined,
+          },
+          outputTokens: { total: 1, text: 1, reasoning: undefined },
+        },
+        warnings: [],
+      };
+    },
+  });
+  return { model, formats };
+}
+
+// Palavras-chave do JSON Schema aceitas pela saída estruturada do Gemini
+// (aistudio.google.com/docs/structured-output, conferido em 06/11/2026).
+// `$schema` é posto pelo próprio AI SDK na raiz.
+const GEMINI_KEYWORDS = new Set([
+  "$schema",
+  "type",
+  "title",
+  "description",
+  "properties",
+  "required",
+  "additionalProperties",
+  "items",
+  "minItems",
+  "maxItems",
+  "enum",
+  "minimum",
+  "maximum",
+  "format",
+]);
+
+function unsupportedKeywords(node: unknown, at = "#"): string[] {
+  if (typeof node !== "object" || node === null) return [];
+  const found: string[] = [];
+  for (const [key, value] of Object.entries(node)) {
+    if (!GEMINI_KEYWORDS.has(key)) found.push(`${at}/${key}`);
+    if (key === "properties")
+      for (const [name, child] of Object.entries(value as object))
+        found.push(...unsupportedKeywords(child, `${at}/properties/${name}`));
+    if (key === "items" || (key === "additionalProperties" && value !== false))
+      found.push(...unsupportedKeywords(value, `${at}/${key}`));
+  }
+  return found;
+}
+
+function readFixtureFile(route: AiRoute): unknown {
+  return JSON.parse(
+    readFileSync(
+      path.resolve("tests", "fixtures", "ai", `${route}.json`),
+      "utf8",
+    ),
+  );
+}
+
+describe("esquemas reais pelo caminho do AI SDK", () => {
+  it.each(AI_ROUTES)(
+    "%s: a fixture passa por generateStructured com o modelo injetado",
+    async (route) => {
+      const schema = routeSchemas[route] as ZodType<unknown>;
+      const fixture = readFixtureFile(route);
+      const { model } = capturingModel(JSON.stringify(fixture));
+      const result = await generateStructured(
+        { ...ARGS, route, schema },
+        { providers: [{ name: "google", modelId: "gemini-teste", model }] },
+      );
+      expect(result.provider).toBe("google");
+      expect(result.data).toEqual(schema.parse(fixture));
+    },
+  );
+
+  it.each(AI_ROUTES)(
+    "%s: o JSON Schema enviado ao provedor só usa palavras-chave do Gemini",
+    async (route) => {
+      const schema = routeSchemas[route] as ZodType<unknown>;
+      const { model, formats } = capturingModel(
+        JSON.stringify(readFixtureFile(route)),
+      );
+      await generateStructured(
+        { ...ARGS, route, schema },
+        { providers: [{ name: "google", modelId: "gemini-teste", model }] },
+      );
+      const format = formats[0] as { type: string; schema: unknown };
+      expect(format.type).toBe("json");
+      expect(unsupportedKeywords(format.schema)).toEqual([]);
+    },
+  );
+
+  it("campos opcionais vão fora do required e aceitam null no fio", async () => {
+    const { model, formats } = capturingModel(
+      JSON.stringify({
+        kind: "task",
+        title: "Ajustar rodapé",
+        weight: 1,
+        projectId: null,
+        categoryId: null,
+        questions: [],
+      }),
+    );
+    const result = await generateStructured(
+      { ...ARGS, schema: classifySchema },
+      { providers: [{ name: "google", modelId: "gemini-teste", model }] },
+    );
+    expect(result.data).toEqual({
+      kind: "task",
+      title: "Ajustar rodapé",
+      weight: 1,
+      questions: [],
+    });
+    const wire = (
+      formats[0] as {
+        schema: {
+          required: string[];
+          properties: Record<string, { type?: unknown; enum?: unknown }>;
+        };
+      }
+    ).schema;
+    expect(wire.required).toEqual(["kind", "title", "weight", "questions"]);
+    expect(wire.properties.projectId.type).toEqual(["string", "null"]);
+    expect(wire.properties.weight.enum).toEqual([1, 2, 3]);
+  });
+
+  it("breakdown: prazo inexistente e estWeeks 0 não passam (validados no servidor)", () => {
+    const fixture = readFixtureFile("breakdown") as {
+      stages: { estWeeks: number }[];
+    };
+    expect(
+      breakdownSchema.safeParse({ ...fixture, deadline: "2026-02-31" }).success,
+    ).toBe(false);
+    const zeroWeeks = structuredClone(fixture);
+    zeroWeeks.stages[0].estWeeks = 0;
+    expect(breakdownSchema.safeParse(zeroWeeks).success).toBe(false);
+  });
+});
+
 describe("AI_MOCK", () => {
+  it("em produção é ignorado (com aviso) e usa os provedores reais", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("AI_MOCK", "1");
+    const c = candidates([VALID], [VALID]);
+    const result = await generateStructured(ARGS, { providers: c.providers });
+    expect(result.provider).toBe("google");
+    expect(c.google.calls()).toBe(1);
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringMatching(/AI_MOCK ignorado em produção/),
+    );
+  });
+
+  it("fora de produção (development) usa a fixture", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("AI_MOCK", "true");
+    const c = candidates([VALID], [VALID]);
+    const result = await generateStructured(
+      { ...ARGS, schema: classifySchema },
+      { providers: c.providers },
+    );
+    expect(result.provider).toBe("mock");
+    expect(c.google.calls()).toBe(0);
+  });
+
   it.each(["1", "true"])("AI_MOCK=%s lê a fixture da rota", async (value) => {
     vi.stubEnv("AI_MOCK", value);
     const c = candidates([apiError(500)], [apiError(500)]);
@@ -193,6 +397,10 @@ describe("AI_MOCK", () => {
     expect(isAiMockEnabled({ AI_MOCK: "TRUE" })).toBe(true);
     expect(isAiMockEnabled({ AI_MOCK: "false" })).toBe(false);
     expect(isAiMockEnabled({})).toBe(false);
+    expect(isAiMockEnabled({ AI_MOCK: "1", NODE_ENV: "production" })).toBe(
+      false,
+    );
+    expect(isAiMockEnabled({ AI_MOCK: "1", NODE_ENV: "test" })).toBe(true);
   });
 });
 

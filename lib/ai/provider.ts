@@ -1,4 +1,5 @@
 // Somente servidor: lê as chaves de IA do ambiente. Nunca importar no navegador.
+import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -46,17 +47,37 @@ export type GenerateOptions = {
   timeoutMs?: number;
 };
 
+/** Uma tentativa que não deu certo (sem prompt nem chave: pode ir para o log). */
+export type AiFailure = {
+  provider: ProviderName;
+  model: string;
+  reason: FailureReason;
+  status?: number;
+};
+
+/** Resumo de uma linha das falhas, para o log do servidor. */
+export function summarizeFailures(failures: AiFailure[]): string {
+  if (failures.length === 0)
+    return "nenhum provedor configurado (chave ou modelo ausente)";
+  return failures
+    .map(
+      (f) =>
+        `${f.provider}/${f.model}=${f.reason}` +
+        (f.status ? ` (HTTP ${f.status})` : ""),
+    )
+    .join("; ");
+}
+
 /** Os dois provedores gratuitos falharam, atingiram o limite ou não existem. */
 export class AiUnavailableError extends Error {
-  constructor(
-    readonly failures: { provider: ProviderName; reason: FailureReason }[],
-  ) {
-    super(
-      failures.length
-        ? `IA indisponível: ${failures.map((f) => `${f.provider}=${f.reason}`).join(", ")}`
-        : "IA indisponível: nenhum provedor configurado",
-    );
+  constructor(readonly failures: AiFailure[]) {
+    super(`IA indisponível: ${summarizeFailures(failures)}`);
     this.name = "AiUnavailableError";
+  }
+
+  /** Linha para o log: provedor, modelo, motivo e status HTTP. */
+  get summary(): string {
+    return summarizeFailures(this.failures);
   }
 }
 
@@ -70,7 +91,7 @@ export const AI_TIMEOUT_MS = 30_000;
 /** Tentativas por provedor quando a resposta não passa no esquema. */
 const SCHEMA_ATTEMPTS = 2;
 
-type FailureReason =
+export type FailureReason =
   | "rate-limit"
   | "server-error"
   | "timeout"
@@ -78,11 +99,20 @@ type FailureReason =
   | "client-error"
   | "unknown";
 
+/** `AI_MOCK` pedido (1 ou true), sem olhar o ambiente de execução. */
+function isAiMockRequested(env: Record<string, string | undefined>): boolean {
+  const value = env.AI_MOCK?.trim().toLowerCase();
+  return value === "1" || value === "true";
+}
+
+/**
+ * `AI_MOCK=1` (ou `true`) liga as fixtures, exceto em produção: lá ele é
+ * ignorado, para nunca servir resposta fixa a usuários reais.
+ */
 export function isAiMockEnabled(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  const value = env.AI_MOCK?.trim().toLowerCase();
-  return value === "1" || value === "true";
+  return isAiMockRequested(env) && env.NODE_ENV !== "production";
 }
 
 function envValue(
@@ -181,6 +211,11 @@ function unwrap(error: unknown): unknown {
   return RetryError.isInstance(error) ? error.lastError : error;
 }
 
+function statusOf(raw: unknown): number | undefined {
+  const error = unwrap(raw);
+  return APICallError.isInstance(error) ? error.statusCode : undefined;
+}
+
 function classifyFailure(raw: unknown): FailureReason {
   const error = unwrap(raw);
   if (error instanceof AiTimeoutError) return "timeout";
@@ -211,7 +246,7 @@ function logFailure(
   raw: unknown,
 ) {
   const error = unwrap(raw);
-  const status = APICallError.isInstance(error) ? error.statusCode : undefined;
+  const status = statusOf(error);
   console.warn(
     `[ia] ${candidate.name}/${candidate.modelId} falhou em ${route}: ${reason}` +
       (status ? ` (HTTP ${status})` : "") +
@@ -250,17 +285,21 @@ async function readFixture<T>(
  * 2. Em 429, 5xx, timeout (ou esquema inválido de novo), cai para o Groq.
  *    Outros erros (ex.: 400) também caem para o Groq, com log.
  * 3. Se nenhum responder, lança `AiUnavailableError`.
- * 4. Com `AI_MOCK=1`, devolve `tests/fixtures/ai/<rota>.json`.
+ * 4. Com `AI_MOCK=1`, devolve `tests/fixtures/ai/<rota>.json` (nunca em produção).
  */
 export async function generateStructured<T>(
   args: GenerateArgs<T>,
   options: GenerateOptions = {},
 ): Promise<GenerateResult<T>> {
   if (isAiMockEnabled()) return readFixture(args);
+  if (isAiMockRequested(process.env))
+    console.warn(
+      "[ia] AI_MOCK ignorado em produção; usando os provedores reais",
+    );
 
   const providers = options.providers ?? resolveProviders();
   const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
-  const failures: { provider: ProviderName; reason: FailureReason }[] = [];
+  const failures: AiFailure[] = [];
 
   if (providers.length === 0)
     console.warn("[ia] nenhum provedor configurado (chave ou modelo ausente)");
@@ -279,7 +318,13 @@ export async function generateStructured<T>(
         const reason = classifyFailure(error);
         logFailure(candidate, args.route, reason, error);
         if (reason === "invalid-output" && attempt < SCHEMA_ATTEMPTS) continue;
-        failures.push({ provider: candidate.name, reason });
+        const status = statusOf(error);
+        failures.push({
+          provider: candidate.name,
+          model: candidate.modelId,
+          reason,
+          ...(status ? { status } : {}),
+        });
         break;
       }
     }

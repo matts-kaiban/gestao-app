@@ -82,8 +82,12 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ suggestionId, result });
   } catch (e) {
     if (e instanceof Response) return e;
-    if (e instanceof AiUnavailableError)
+    if (e instanceof AiUnavailableError) {
+      // Só provedor, modelo, motivo e status: distingue chave/modelo errado de
+      // limite atingido, sem o texto do usuário nem chaves.
+      console.warn(`[ia] classify indisponível: ${e.summary}`);
       return jsonError(AI_UNAVAILABLE_MESSAGE, 503);
+    }
     console.error("[ia] classify falhou", e);
     return jsonError(
       "Não foi possível processar o item agora. Tente de novo.",

@@ -20,7 +20,15 @@ function loadTestEnv(): Record<string, string> {
 
 export default defineConfig({
   resolve: {
-    alias: { "@": path.resolve(import.meta.dirname) },
+    alias: {
+      "@": path.resolve(import.meta.dirname),
+      // O Next resolve `server-only` com a condição "react-server" (módulo vazio);
+      // nos testes (Node puro) usamos o mesmo módulo vazio.
+      "server-only": path.resolve(
+        import.meta.dirname,
+        "node_modules/server-only/empty.js",
+      ),
+    },
   },
   test: {
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
