@@ -1,6 +1,7 @@
 import type { AiRoute } from "@/lib/ai/schemas";
 import type { Json } from "@/lib/supabase/database.types";
 import { must, type Sb } from "./mappers";
+import type { StructureInput } from "./projects";
 
 /** O `kind` da sugestão é a rota de IA que a gerou. */
 export type SuggestionKind = AiRoute;
@@ -49,4 +50,28 @@ export async function recordSuggestion(
       .single(),
   );
   return row.id;
+}
+
+/**
+ * Grava a versão aceita (`final_json`) de uma sugestão — a diferença para o
+ * `output_json` é a base do aprendizado (IA7) — e, se informado, o projeto
+ * criado a partir dela. Passa pelo RLS: só o dono altera.
+ */
+export async function finalizeSuggestion(
+  sb: Sb,
+  suggestionId: string,
+  final: StructureInput,
+  projectId?: string,
+): Promise<void> {
+  must(
+    await sb
+      .from("ai_suggestions")
+      .update({
+        final_json: toJson(final),
+        ...(projectId ? { project_id: projectId } : {}),
+      })
+      .eq("id", suggestionId)
+      .select("id")
+      .single(),
+  );
 }

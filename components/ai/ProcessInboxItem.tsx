@@ -1,0 +1,346 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
+import { SegmentedButton } from "@/components/m3/segmented-button";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
+import { aiErrorMessage } from "@/lib/ai/client";
+import type { ClassifyResult } from "@/lib/ai/schemas";
+import {
+  useBreakdown,
+  useClassify,
+  useProcessInbox,
+  useProjects,
+} from "@/lib/data/hooks";
+import type { InboxRow } from "@/lib/data/inbox";
+import type { StructureInput } from "@/lib/data/projects";
+import type { Weight } from "@/lib/domain/types";
+import { BreakdownReview } from "./BreakdownReview";
+import { QuestionChips } from "./QuestionChips";
+
+type ProcessInboxItemProps = {
+  item: InboxRow;
+  /** Sai do processamento (volta para a caixa sem `?processar`). */
+  onClose: () => void;
+};
+
+/**
+ * Processamento de um item da caixa com a IA gratuita (IA1–IA10):
+ * classify → tarefa (formulário) ou projeto (perguntas → breakdown → revisão).
+ * Nada é criado sem confirmação; se a IA falhar, o item fica na caixa.
+ */
+export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
+  const router = useRouter();
+  const classify = useClassify(item.id);
+  const breakdown = useBreakdown();
+  const processInbox = useProcessInbox();
+  /** Escolha da pessoa por cima da IA ("Na verdade é…"). */
+  const [kind, setKind] = useState<ClassifyResult["kind"] | null>(null);
+
+  const classified = classify.data?.result;
+  const currentKind = kind ?? classified?.kind;
+
+  const runBreakdown = (answers: Record<string, string>) =>
+    breakdown.mutate({
+      inboxItemId: item.id,
+      answers,
+      ...(classified?.categoryId ? { categoryId: classified.categoryId } : {}),
+    });
+
+  // mutateAsync: o item sai da caixa (refetch) e este painel desmonta antes do
+  // fim; os callbacks do `mutate` não rodariam mais, a Promise roda.
+  const createProject = (structure: StructureInput, suggestionId: string) =>
+    processInbox
+      .mutateAsync({
+        type: "project",
+        itemId: item.id,
+        suggestionId,
+        structure,
+      })
+      .then(
+        (result) => {
+          if (result.stillInInbox)
+            toast.warning(
+              "Projeto criado, mas o item continua na caixa. Descarte-o por lá.",
+            );
+          router.push(`/projetos/${result.id}`);
+        },
+        () => toast.error("Não foi possível criar o projeto. Nada foi salvo."),
+      );
+
+  const createTask = (draft: TaskDraft) =>
+    processInbox
+      .mutateAsync({
+        type: "task",
+        itemId: item.id,
+        suggestionId: classify.data?.suggestionId,
+        input: {
+          title: draft.title,
+          weight: draft.weight,
+          projectId: draft.projectId,
+        },
+      })
+      .then(
+        (result) => {
+          toast(
+            result.stillInInbox
+              ? "Tarefa criada, mas o item continua na caixa."
+              : "Tarefa criada",
+          );
+          onClose();
+        },
+        () => toast.error("Não foi possível criar a tarefa."),
+      );
+
+  let body: ReactNode;
+  if (classify.isPending) {
+    body = <Loading>A IA está lendo a ideia…</Loading>;
+  } else if (classify.isError) {
+    body = (
+      <AiError
+        message={aiErrorMessage(classify.error)}
+        onRetry={() => void classify.refetch()}
+        retrying={classify.isFetching}
+      />
+    );
+  } else if (currentKind === "task") {
+    body = (
+      <TaskForm
+        initial={{
+          title: breakdown.data?.result.name ?? classified?.title ?? item.text,
+          weight: classified?.weight ?? 1,
+          projectId: classified?.projectId ?? null,
+        }}
+        pending={processInbox.isPending}
+        onCreate={createTask}
+        onProject={() => {
+          setKind("project");
+          if (!breakdown.data && !classified?.questions.length)
+            runBreakdown({});
+        }}
+      />
+    );
+  } else if (breakdown.isPending) {
+    body = <Loading>Montando etapas e tarefas…</Loading>;
+  } else if (breakdown.isError) {
+    body = (
+      <AiError
+        message={aiErrorMessage(breakdown.error)}
+        onRetry={() =>
+          breakdown.variables && breakdown.mutate(breakdown.variables)
+        }
+      />
+    );
+  } else if (breakdown.data) {
+    const { suggestionId, result } = breakdown.data;
+    body = (
+      <BreakdownReview
+        key={suggestionId}
+        result={result}
+        pending={processInbox.isPending}
+        onCreate={(structure) => createProject(structure, suggestionId)}
+        onConvertToTask={() => setKind("task")}
+      />
+    );
+  } else {
+    const questions = classified?.questions ?? [];
+    body = (
+      <div className="flex flex-col gap-3">
+        <p className="text-body-m">
+          Isso parece um <strong>projeto complexo</strong>: várias etapas que
+          dependem umas das outras.{" "}
+          {questions.length > 0
+            ? "Antes de quebrar em tarefas:"
+            : "Posso sugerir as etapas e tarefas."}
+        </p>
+        <QuestionChips
+          questions={questions}
+          onSubmit={runBreakdown}
+          onSkip={() => runBreakdown({})}
+        />
+        <Button
+          variant="text"
+          className="self-start"
+          onClick={() => setKind("task")}
+        >
+          Na verdade é só uma tarefa
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <section
+      aria-label="Processar com IA"
+      className="flex flex-col gap-4 rounded-m3-md bg-surface p-4 text-on-surface"
+    >
+      <div className="flex items-center gap-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-m3-full bg-primary-container text-on-primary-container">
+          <Icon name="auto_awesome" size={20} />
+        </span>
+        <h2 className="flex-1 text-title-m">Processar com IA</h2>
+        <Button
+          variant="text"
+          size="icon"
+          className="text-on-surface-variant"
+          onClick={onClose}
+        >
+          <Icon name="close" label="Fechar processamento" />
+        </Button>
+      </div>
+      {body}
+    </section>
+  );
+}
+
+function Loading({ children }: { children: ReactNode }) {
+  return (
+    <p
+      role="status"
+      className="flex items-center gap-2 text-body-m text-on-surface-variant"
+    >
+      <Icon name="progress_activity" size={20} className="animate-spin" />
+      {children}
+    </p>
+  );
+}
+
+function AiError({
+  message,
+  onRetry,
+  retrying = false,
+}: {
+  message: string;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3">
+      <p className="flex gap-2 text-body-m text-error">
+        <Icon name="error" size={20} />
+        {message}
+      </p>
+      <Button variant="tonal" disabled={retrying} onClick={onRetry}>
+        Tentar de novo
+      </Button>
+    </div>
+  );
+}
+
+type TaskDraft = { title: string; weight: Weight; projectId: string | null };
+
+const WEIGHT_OPTIONS = [
+  { value: "1", label: "Leve" },
+  { value: "2", label: "Média" },
+  { value: "3", label: "Pesada" },
+] as const;
+
+const NO_PROJECT = "";
+
+/** Tarefa simples (IA2): título, peso e projeto, editáveis antes de criar. */
+function TaskForm({
+  initial,
+  pending,
+  onCreate,
+  onProject,
+}: {
+  initial: TaskDraft;
+  pending: boolean;
+  onCreate: (draft: TaskDraft) => void;
+  onProject: () => void;
+}) {
+  const titleId = useId();
+  const [title, setTitle] = useState(initial.title);
+  const [weight, setWeight] = useState<Weight>(initial.weight);
+  const [projectId, setProjectId] = useState(initial.projectId ?? NO_PROJECT);
+  const { data: projects = [] } = useProjects({ status: ["active"] });
+  const projectName =
+    projects.find((p) => p.id === projectId)?.name ?? "Sem projeto";
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    onCreate({ title: trimmed, weight, projectId: projectId || null });
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-body-m">
+        Isso parece uma <strong>tarefa simples</strong>. Confira antes de criar:
+      </p>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={titleId} className="text-label-l">
+          Título da tarefa
+        </label>
+        <Input
+          id={titleId}
+          value={title}
+          aria-invalid={title.trim() === "" || undefined}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-label-l">Peso</span>
+        <SegmentedButton
+          aria-label="Peso da tarefa"
+          options={[...WEIGHT_OPTIONS]}
+          value={String(weight) as "1" | "2" | "3"}
+          onChange={(value) => setWeight(Number(value) as Weight)}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-label-l">Projeto</span>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="outlined" className="self-start" />}
+            aria-label={`Projeto: ${projectName}`}
+          >
+            <Icon name="folder" size={20} />
+            {projectName}
+            <Icon name="expand_more" size={20} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuRadioGroup
+              value={projectId}
+              onValueChange={(value) => setProjectId(String(value))}
+            >
+              <DropdownMenuRadioItem value={NO_PROJECT} closeOnClick>
+                Sem projeto
+              </DropdownMenuRadioItem>
+              {projects.map((p) => (
+                <DropdownMenuRadioItem key={p.id} value={p.id} closeOnClick>
+                  {p.name}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={pending || title.trim() === ""}>
+          <Icon name="check" size={20} />
+          Criar tarefa
+        </Button>
+        <Button
+          type="button"
+          variant="text"
+          disabled={pending}
+          onClick={onProject}
+        >
+          Na verdade é um projeto
+        </Button>
+      </div>
+    </form>
+  );
+}

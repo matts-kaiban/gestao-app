@@ -2,8 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { requestBreakdown, requestClassify } from "@/lib/ai/client";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
+import { finalizeSuggestion } from "./ai-suggestions";
 import {
   addLinkAttachment,
   getAttachmentUrl,
@@ -17,12 +19,14 @@ import { listCategories } from "./categories";
 import {
   discardInboxItem,
   listInbox,
+  markProcessed,
   restoreInboxItem,
   type InboxRow,
 } from "./inbox";
 import type { ProjectStatus, Sb } from "./mappers";
 import {
   createProject,
+  createProjectFromStructure,
   createProjectLink,
   deleteProjectLink,
   getProjectBundle,
@@ -31,6 +35,7 @@ import {
   type ProjectInput,
   type ProjectLinkInput,
   type ProjectPatch,
+  type StructureInput,
 } from "./projects";
 import { queryKeys, taskDetailScope } from "./query-keys";
 import {
@@ -283,7 +288,8 @@ export function useSetTaskTags(taskId: string) {
     onMutate: async (tagIds) => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<TaskDetail>(key);
-      if (previous) queryClient.setQueryData<TaskDetail>(key, { ...previous, tagIds });
+      if (previous)
+        queryClient.setQueryData<TaskDetail>(key, { ...previous, tagIds });
       return { previous };
     },
     onError: (_error, _ids, context) => {
@@ -397,6 +403,99 @@ export function useUpdateProject() {
 
 export type ProjectLinkAction =
   { type: "create"; input: ProjectLinkInput } | { type: "delete"; id: string };
+
+/**
+ * Classificação de um item da caixa pela IA. Uma chamada por item (o cache
+ * evita repetir no StrictMode e ao reabrir); `refetch` = "Tentar de novo".
+ */
+export function useClassify(inboxItemId: string) {
+  return useQuery({
+    queryKey: queryKeys.ai.classify(inboxItemId),
+    queryFn: () => requestClassify(inboxItemId),
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** Pede a quebra em etapas e tarefas (só sugere; nada é criado). */
+export function useBreakdown() {
+  return useMutation({ mutationFn: requestBreakdown });
+}
+
+export type InboxOutcome =
+  | {
+      type: "project";
+      itemId: string;
+      suggestionId: string;
+      structure: StructureInput;
+    }
+  | {
+      type: "task";
+      itemId: string;
+      suggestionId?: string | null;
+      input: TaskInput;
+    };
+
+export type InboxOutcomeResult = {
+  type: "project" | "task";
+  id: string;
+  /** Criado, mas o item não saiu da caixa (o aviso fica com a tela). */
+  stillInInbox: boolean;
+};
+
+/**
+ * Confirmação da revisão (IA10): cria o projeto (com a versão final gravada na
+ * sugestão, para o aprendizado) ou a tarefa, e tira o item da caixa.
+ */
+export function useProcessInbox() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (outcome: InboxOutcome): Promise<InboxOutcomeResult> => {
+      const sb = browserSupabase();
+      let id: string;
+      if (outcome.type === "project") {
+        id = await createProjectFromStructure(
+          sb,
+          outcome.structure,
+          "ai",
+          outcome.suggestionId,
+        );
+        try {
+          await finalizeSuggestion(
+            sb,
+            outcome.suggestionId,
+            outcome.structure,
+            id,
+          );
+        } catch (error) {
+          // Só o aprendizado perde esta versão; o projeto já existe.
+          console.warn("[ia] não foi possível gravar a versão final", error);
+        }
+      } else {
+        id = (
+          await createTask(sb, {
+            ...outcome.input,
+            origin: outcome.suggestionId ? "ai" : "user",
+            aiSuggestionId: outcome.suggestionId ?? null,
+          })
+        ).id;
+      }
+      try {
+        await markProcessed(sb, outcome.itemId, { type: outcome.type, id });
+        return { type: outcome.type, id, stillInInbox: false };
+      } catch {
+        return { type: outcome.type, id, stillInInbox: true };
+      }
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.inbox.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
+  });
+}
 
 /** Adiciona ou remove links de apoio do projeto. */
 export function useProjectLinkMutation() {

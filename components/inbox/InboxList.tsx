@@ -3,6 +3,7 @@
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
 import { useRouter, useSearchParams } from "next/navigation";
+import { ProcessInboxItem } from "@/components/ai/ProcessInboxItem";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useInbox, useInboxMutation } from "@/lib/data/hooks";
@@ -16,8 +17,7 @@ export function InboxList() {
   const { data: items, isPending, isError, refetch } = useInbox();
   const mutate = useInboxMutation().mutate;
 
-  const discard = (item: InboxRow) =>
-    mutate({ type: "discard", id: item.id });
+  const discard = (item: InboxRow) => mutate({ type: "discard", id: item.id });
 
   if (isPending)
     return (
@@ -82,6 +82,7 @@ export function InboxList() {
               </Button>
               <Button
                 variant="tonal"
+                disabled={item.id === selected}
                 onClick={() => router.push(`/caixa?processar=${item.id}`)}
               >
                 <Icon name="auto_awesome" size={20} />
@@ -90,10 +91,11 @@ export function InboxList() {
             </div>
           </div>
           {item.id === selected && (
-            // Task 12 troca este aviso pelo processamento com IA.
-            <p role="status" className="text-body-m">
-              Em breve: o processamento com IA ainda está sendo preparado.
-            </p>
+            <ProcessInboxItem
+              key={item.id}
+              item={item}
+              onClose={() => router.replace("/caixa")}
+            />
           )}
         </li>
       ))}

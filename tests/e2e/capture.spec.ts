@@ -28,18 +28,24 @@ test.describe("captura rápida", () => {
     });
   });
 
-  test("texto só com espaços é rejeitado com uma dica", async ({
-    page,
-    seedClient,
-  }) => {
-    const before = (await listInbox(seedClient, "new")).length;
+  test("texto só com espaços é rejeitado com uma dica", async ({ page }) => {
+    // Conta os envios desta página, não as linhas da caixa: outras specs em
+    // paralelo usam o mesmo usuário e criam itens ao mesmo tempo.
+    let inserts = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        request.url().includes("/rest/v1/inbox_items")
+      )
+        inserts++;
+    });
     await page.goto("/capturar");
     await field(page).fill("   ");
     await field(page).press("Enter");
     await expect(page.getByText("Digite algo antes de salvar.")).toBeVisible({
       timeout: NAVIGATION_TIMEOUT,
     });
-    expect((await listInbox(seedClient, "new")).length).toBe(before);
+    expect(inserts).toBe(0);
   });
 
   test("Shift+Enter insere uma quebra de linha e não salva", async ({

@@ -32,6 +32,10 @@ export const queryKeys = {
     /** Itens novos da caixa de entrada. */
     new: ["inbox", "new"] as const,
   },
+  ai: {
+    /** Classificação de um item da caixa (uma chamada por item aberto). */
+    classify: (inboxItemId: string) => ["ai", "classify", inboxItemId] as const,
+  },
 };
 
 /**

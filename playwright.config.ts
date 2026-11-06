@@ -58,6 +58,9 @@ export default defineConfig({
       ...supabaseEnv,
       NEXT_DIST_DIR: ".next-e2e",
       NEXT_PUBLIC_AUTH_GOOGLE: "false",
+      // IA pelas fixtures de tests/fixtures/ai (o `next dev` não é produção,
+      // então o AI_MOCK vale; em produção ele é ignorado).
+      AI_MOCK: "1",
     },
     // Nunca reaproveita um servidor já aberto: ele poderia estar no projeto real.
     reuseExistingServer: false,
