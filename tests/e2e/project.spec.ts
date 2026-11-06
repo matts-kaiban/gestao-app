@@ -178,6 +178,8 @@ test.describe("central do projeto", () => {
     const handle = page.getByRole("button", { name: "Mover tarefa Tarefa 2" });
     await handle.focus();
     await page.keyboard.press("Space");
+    // Sob carga, a seta chegava antes do arrastar começar e se perdia.
+    await expect(page.locator("[data-dragging]")).toHaveCount(1);
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Space");
     await expect.poll(order).toEqual({

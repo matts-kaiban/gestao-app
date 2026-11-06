@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
+import { listBoardTasks } from "./board";
 import { listCategories } from "./categories";
 import type { ProjectStatus, Sb } from "./mappers";
 import {
@@ -51,6 +52,15 @@ export function useProjectBundle(id: string) {
   return useQuery({
     queryKey: queryKeys.projects.bundle(id),
     queryFn: () => getProjectBundle(browserSupabase(), id),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Tarefas do kanban: as de um projeto, ou as dos projetos ativos (sem `projectId`). */
+export function useBoardTasks(projectId?: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.board(projectId),
+    queryFn: () => listBoardTasks(browserSupabase(), { projectId }),
     refetchOnWindowFocus: true,
   });
 }

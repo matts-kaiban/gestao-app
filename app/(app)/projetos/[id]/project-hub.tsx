@@ -7,11 +7,11 @@ import {
   ProjectAiToggle,
   ProjectHeader,
 } from "@/components/projects/ProjectHeader";
+import { ProjectKanban } from "@/components/projects/ProjectKanban";
 import { ProjectLinks } from "@/components/projects/ProjectLinks";
 import { ResumeCard } from "@/components/projects/ResumeCard";
 import { StageList } from "@/components/projects/StageList";
 import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icon";
 import { useProjectBundle } from "@/lib/data/hooks";
 
 type View = "lista" | "kanban";
@@ -85,16 +85,7 @@ export function ProjectHub() {
         {view === "lista" ? (
           <StageList projectId={id} stages={data.stages} tasks={data.tasks} />
         ) : (
-          // A Tarefa 8 troca este aviso pelo <Kanban>.
-          <div className="flex flex-col items-center gap-2 rounded-m3-md bg-surface-container-low px-4 py-10 text-center text-on-surface-variant">
-            <Icon name="view_kanban" size={40} />
-            <p className="text-title-m text-on-surface">
-              O kanban chega em breve
-            </p>
-            <p className="text-body-m">
-              Por enquanto, use a Lista para organizar as etapas e tarefas.
-            </p>
-          </div>
+          <ProjectKanban projectId={id} stages={data.stages} />
         )}
       </section>
 

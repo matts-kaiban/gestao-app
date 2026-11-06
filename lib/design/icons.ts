@@ -20,6 +20,7 @@ export const ICON_NAMES = [
   "error",
   "expand_more",
   "folder",
+  "hourglass_empty",
   "inbox",
   "info",
   "label",

@@ -13,6 +13,10 @@ export const queryKeys = {
   },
   tasks: {
     all: ["tasks"] as const,
+    /** Quadros do kanban; `projectId` ausente = kanban geral. */
+    boards: ["tasks", "board"] as const,
+    board: (projectId?: string) =>
+      ["tasks", "board", projectId ?? "all"] as const,
   },
   categories: {
     all: ["categories"] as const,
