@@ -59,17 +59,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "ai_suggestions_inbox_item_id_fkey";
-            columns: ["inbox_item_id"];
+            columns: ["inbox_item_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "inbox_items";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "ai_suggestions_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -111,10 +111,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "attachments_task_id_fkey";
-            columns: ["task_id"];
+            columns: ["task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -200,17 +200,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "next_task_overrides_project_id_fkey";
-            columns: ["project_id"];
-            isOneToOne: true;
+            columns: ["project_id", "user_id"];
+            isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "next_task_overrides_task_id_fkey";
-            columns: ["task_id"];
+            columns: ["task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -243,10 +243,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "project_links_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -300,10 +300,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "projects_category_id_fkey";
-            columns: ["category_id"];
+            columns: ["category_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "categories";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -339,24 +339,24 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "resume_notes_next_task_id_fkey";
-            columns: ["next_task_id"];
+            columns: ["next_task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "resume_notes_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "resume_notes_session_id_fkey";
-            columns: ["session_id"];
+            columns: ["session_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "work_sessions";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -414,10 +414,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "stages_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -469,10 +469,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "task_completions_task_id_fkey";
-            columns: ["task_id"];
+            columns: ["task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -530,17 +530,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "task_tags_tag_id_fkey";
-            columns: ["tag_id"];
+            columns: ["tag_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tags";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "task_tags_task_id_fkey";
-            columns: ["task_id"];
+            columns: ["task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -609,24 +609,24 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "tasks_ai_suggestion_id_fkey";
-            columns: ["ai_suggestion_id"];
+            columns: ["ai_suggestion_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "ai_suggestions";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "tasks_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
           {
             foreignKeyName: "tasks_stage_id_fkey";
-            columns: ["stage_id"];
+            columns: ["stage_id", "project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "stages";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "project_id", "user_id"];
           },
         ];
       };
@@ -659,10 +659,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "templates_category_id_fkey";
-            columns: ["category_id"];
+            columns: ["category_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "categories";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -686,10 +686,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "today_hidden_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };
@@ -722,10 +722,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "work_sessions_project_id_fkey";
-            columns: ["project_id"];
+            columns: ["project_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "projects";
-            referencedColumns: ["id"];
+            referencedColumns: ["id", "user_id"];
           },
         ];
       };

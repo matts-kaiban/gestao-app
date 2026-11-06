@@ -82,7 +82,87 @@ describe.skipIf(!hasTestEnv)("esquema", () => {
     const snapshot = events.data![0].from_json as Json;
     expect(snapshot.title).toBe("Pedir orçamento ao marceneiro");
     expect(snapshot.weight).toBe(2);
+    expect(snapshot).not.toHaveProperty("fts"); // o tsvector gerado não entra na cópia
     expect(events.data![0].project_id).toBe(project.id);
+  });
+
+  it("apagar projeto apaga etapas e tarefas e grava eventos deleted com snapshot", async () => {
+    const project = await newProject({ name: "Mudança de casa" });
+    const { data: stage } = await db
+      .from("stages")
+      .insert({ project_id: project.id, name: "Caixas", position: 0 })
+      .select()
+      .single();
+    const { data: tasks, error: tasksError } = await db
+      .from("tasks")
+      .insert([
+        {
+          project_id: project.id,
+          stage_id: stage!.id,
+          title: "Comprar caixas",
+        },
+        {
+          project_id: project.id,
+          stage_id: null,
+          title: "Avisar o condomínio",
+        },
+      ])
+      .select();
+    expect(tasksError).toBeNull();
+    const taskIds = tasks!.map((t) => t.id);
+
+    const del = await db.from("projects").delete().eq("id", project.id);
+    expect(del.error).toBeNull();
+
+    const stagesLeft = await db
+      .from("stages")
+      .select("id")
+      .eq("project_id", project.id);
+    expect(stagesLeft.data).toHaveLength(0);
+    const tasksLeft = await db.from("tasks").select("id").in("id", taskIds);
+    expect(tasksLeft.data).toHaveLength(0);
+
+    const events = await db
+      .from("task_events")
+      .select("task_id, project_id, from_json")
+      .eq("type", "deleted")
+      .in("task_id", taskIds);
+    expect(events.error).toBeNull();
+    const titles = events.data!.map((e) => (e.from_json as Json).title).sort();
+    expect(titles).toEqual(["Avisar o condomínio", "Comprar caixas"]);
+    expect(events.data!.every((e) => e.project_id === project.id)).toBe(true);
+    expect(events.data!.every((e) => !("fts" in (e.from_json as Json)))).toBe(
+      true,
+    );
+  });
+
+  it("etapa da tarefa precisa ser do mesmo projeto da tarefa", async () => {
+    const p1 = await newProject({ name: "Projeto um" });
+    const p2 = await newProject({ name: "Projeto dois" });
+    const { data: stageOfP1 } = await db
+      .from("stages")
+      .insert({ project_id: p1.id, name: "Etapa de P1" })
+      .select()
+      .single();
+
+    const crossed = await db
+      .from("tasks")
+      .insert({ project_id: p2.id, stage_id: stageOfP1!.id, title: "cruzada" });
+    expect(crossed.error).not.toBeNull();
+
+    const noProject = await db
+      .from("tasks")
+      .insert({
+        project_id: null,
+        stage_id: stageOfP1!.id,
+        title: "sem projeto",
+      });
+    expect(noProject.error).not.toBeNull();
+
+    const ok = await db
+      .from("tasks")
+      .insert({ project_id: p1.id, stage_id: stageOfP1!.id, title: "certa" });
+    expect(ok.error).toBeNull();
   });
 
   it("insert grava created e update grava um evento por mudança, só com os campos alterados", async () => {
@@ -192,6 +272,23 @@ describe.skipIf(!hasTestEnv)("esquema", () => {
         id: task!.id,
         title: "Buscar referências",
       }),
+    );
+  });
+
+  it("search_all('referência') acha tarefa \"Buscar referências\"", async () => {
+    const { data: task, error } = await db
+      .from("tasks")
+      .insert({ title: "Buscar referências" })
+      .select()
+      .single();
+    expect(error).toBeNull();
+
+    const { data, error: rpcError } = await db.rpc("search_all", {
+      q: "referência",
+    });
+    expect(rpcError).toBeNull();
+    expect(data).toContainEqual(
+      expect.objectContaining({ kind: "task", id: task!.id }),
     );
   });
 
