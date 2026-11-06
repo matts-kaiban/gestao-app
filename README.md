@@ -42,8 +42,10 @@ O app usa só **Material Symbols Outlined**, sempre pelo componente `<Icon>` (`c
 
 ## Login (Supabase Auth)
 
-Rotas públicas: `/login`, `/auth/*` e `/design`; o resto exige sessão (`proxy.ts`). As rotas `/api/*` usam `requireUser()` e respondem 401. Configure no painel do Supabase (Authentication):
+Rotas públicas: `/login`, `/auth/*` e `/design`; o resto exige sessão (`proxy.ts`). As rotas `/api/*` usam `requireUser()` e respondem 401. Na v1 o login é só pelo **link mágico por e-mail**. Configure no painel do Supabase (Authentication):
 
-1. **Providers → Google:** ative com o cliente OAuth do Google Cloud (pessoal, gratuito).
-2. **URL Configuration:** Site URL = endereço do app na Vercel; em Redirect URLs, inclua `http://localhost:3000/auth/callback` e `https://<seu-app>.vercel.app/auth/callback`.
-3. Entre uma vez e depois desative novos cadastros (**Sign In / Providers → Allow new users to sign up** desligado). O link por e-mail já usa `shouldCreateUser: false`.
+1. **URL Configuration:** Site URL = endereço do app na Vercel; em Redirect URLs, inclua `http://localhost:3000/auth/callback` e `https://<seu-app>.vercel.app/auth/callback`.
+2. Crie a sua conta uma vez (**Users → Add user**, ou com cadastro ligado) e depois desative novos cadastros (**Sign In / Providers → Allow new users to sign up** desligado). O link por e-mail já usa `shouldCreateUser: false`.
+3. **Opcional, Google:** em **Providers → Google**, ative com o cliente OAuth do Google Cloud (pessoal, gratuito) e defina `NEXT_PUBLIC_AUTH_GOOGLE=true` no `.env.local` e na Vercel. Sem essa variável, o botão "Entrar com Google" não aparece.
+
+Os testes E2E sobem o servidor com `NEXT_DIST_DIR=.next-e2e`, numa pasta de build separada da `.next`: rodar `pnpm build` ou `pnpm dev` antes não trava o `pnpm test:e2e`.

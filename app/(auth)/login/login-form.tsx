@@ -13,6 +13,10 @@ type Status =
   | { kind: "sent"; email: string }
   | { kind: "error"; message: string };
 
+// A v1 entra só pelo link mágico por e-mail (decisão do Matheus). O Google volta
+// com NEXT_PUBLIC_AUTH_GOOGLE=true, depois de configurar o provedor no Supabase.
+const GOOGLE_ENABLED = process.env.NEXT_PUBLIC_AUTH_GOOGLE === "true";
+
 function callbackUrl() {
   return `${window.location.origin}/auth/callback`;
 }
@@ -71,19 +75,23 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Button type="button" onClick={signInWithGoogle} disabled={loading}>
-        <Icon name="login" size={20} />
-        Entrar com Google
-      </Button>
+      {GOOGLE_ENABLED && (
+        <>
+          <Button type="button" onClick={signInWithGoogle} disabled={loading}>
+            <Icon name="login" size={20} />
+            Entrar com Google
+          </Button>
 
-      <div
-        className="flex items-center gap-3 text-body-s text-on-surface-variant"
-        aria-hidden="true"
-      >
-        <span className="h-px flex-1 bg-outline-variant" />
-        ou
-        <span className="h-px flex-1 bg-outline-variant" />
-      </div>
+          <div
+            className="flex items-center gap-3 text-body-s text-on-surface-variant"
+            aria-hidden="true"
+          >
+            <span className="h-px flex-1 bg-outline-variant" />
+            ou
+            <span className="h-px flex-1 bg-outline-variant" />
+          </div>
+        </>
+      )}
 
       <form onSubmit={sendMagicLink} className="flex flex-col gap-4" noValidate>
         <label className="flex flex-col gap-2 text-body-m text-on-surface">
@@ -100,7 +108,11 @@ export function LoginForm() {
             aria-describedby="login-status"
           />
         </label>
-        <Button type="submit" variant="tonal" disabled={loading}>
+        <Button
+          type="submit"
+          variant={GOOGLE_ENABLED ? "tonal" : "filled"}
+          disabled={loading}
+        >
           <Icon name="mail" size={20} />
           Receber link por e-mail
         </Button>

@@ -38,6 +38,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
+  // A 1ª visita a cada rota compila no `next dev`; com o cache de .next-e2e
+  // ainda frio, páginas pesadas (ex.: /design + axe) passam dos 30 s padrão.
+  timeout: 60_000,
   // Cria um usuário descartável no projeto de teste e grava a sessão (cookies).
   globalSetup: "./tests/e2e/global-setup.ts",
   globalTeardown: "./tests/e2e/global-teardown.ts",
@@ -49,7 +52,13 @@ export default defineConfig({
   webServer: {
     command: `pnpm dev --port ${PORT}`,
     url: baseURL,
-    env: supabaseEnv,
+    // Pasta de build própria: não trava nem é travada por `pnpm build`/`pnpm dev`.
+    // Login só por e-mail (v1), mesmo que o .env.local ligue o Google.
+    env: {
+      ...supabaseEnv,
+      NEXT_DIST_DIR: ".next-e2e",
+      NEXT_PUBLIC_AUTH_GOOGLE: "false",
+    },
     // Nunca reaproveita um servidor já aberto: ele poderia estar no projeto real.
     reuseExistingServer: false,
     timeout: 180_000,
