@@ -39,3 +39,11 @@ O app usa só **Material Symbols Outlined**, sempre pelo componente `<Icon>` (`c
 ## Tema (Material 3)
 
 `pnpm theme --seed "#7c3aed"` gera as cores (esquema Tonal Spot, claro e escuro, e as cores dos pesos) e reescreve só o bloco `@generated:colors` de `styles/m3-tokens.css`. A galeria fica em `/design`.
+
+## Login (Supabase Auth)
+
+Rotas públicas: `/login`, `/auth/*` e `/design`; o resto exige sessão (`proxy.ts`). As rotas `/api/*` usam `requireUser()` e respondem 401. Configure no painel do Supabase (Authentication):
+
+1. **Providers → Google:** ative com o cliente OAuth do Google Cloud (pessoal, gratuito).
+2. **URL Configuration:** Site URL = endereço do app na Vercel; em Redirect URLs, inclua `http://localhost:3000/auth/callback` e `https://<seu-app>.vercel.app/auth/callback`.
+3. Entre uma vez e depois desative novos cadastros (**Sign In / Providers → Allow new users to sign up** desligado). O link por e-mail já usa `shouldCreateUser: false`.

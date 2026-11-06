@@ -23,6 +23,8 @@ export const ICON_NAMES = [
   "label",
   "link",
   "list",
+  "login",
+  "mail",
   "more_vert",
   "palette",
   "progress_activity",
