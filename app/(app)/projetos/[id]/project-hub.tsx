@@ -11,6 +11,7 @@ import { ProjectKanban } from "@/components/projects/ProjectKanban";
 import { ProjectLinks } from "@/components/projects/ProjectLinks";
 import { ResumeCard } from "@/components/projects/ResumeCard";
 import { StageList } from "@/components/projects/StageList";
+import { MissingNoteBanner } from "@/components/session/MissingNoteBanner";
 import { Button } from "@/components/ui/button";
 import { useProjectBundle } from "@/lib/data/hooks";
 
@@ -68,6 +69,7 @@ export function ProjectHub() {
   return (
     <>
       <ProjectHeader project={data.project} tasks={data.tasks} />
+      <MissingNoteBanner projectId={id} />
       <ResumeCard projectId={id} />
 
       <section aria-labelledby="stages-title" className="flex flex-col gap-4">

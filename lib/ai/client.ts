@@ -67,6 +67,13 @@ export function requestBreakdown(
   return postAi("breakdown", body);
 }
 
+/** Sugestão de nota de retomada para o projeto (só sugere; quem grava é a pessoa). */
+export function requestResumeNote(
+  projectId: string,
+): Promise<{ text: string }> {
+  return postAi("resume-note", { projectId });
+}
+
 /** Mensagem para a tela a partir de qualquer erro das rotas de IA. */
 export function aiErrorMessage(error: unknown): string {
   return error instanceof AiRequestError ? error.message : GENERIC_MESSAGE;

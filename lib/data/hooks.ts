@@ -2,7 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { requestBreakdown, requestClassify } from "@/lib/ai/client";
+import {
+  requestBreakdown,
+  requestClassify,
+  requestResumeNote,
+} from "@/lib/ai/client";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
 import { finalizeSuggestion } from "./ai-suggestions";
@@ -38,6 +42,14 @@ import {
   type StructureInput,
 } from "./projects";
 import { queryKeys, taskDetailScope } from "./query-keys";
+import {
+  endSession,
+  expireStaleSessions,
+  findSessionWithoutNote,
+  getOpenSession,
+  listResumeNotes,
+  startSession,
+} from "./sessions";
 import {
   createStage,
   deleteStage,
@@ -495,6 +507,81 @@ export function useProcessInbox() {
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
       ]),
   });
+}
+
+/** A sessão de trabalho aberta (de qualquer projeto) ou null. */
+export function useOpenSession() {
+  return useQuery({
+    queryKey: queryKeys.sessions.open,
+    queryFn: () => getOpenSession(browserSupabase()),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Abre a sessão do projeto; devolve também a sessão anterior que foi encerrada. */
+export function useStartSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) =>
+      startSession(browserSupabase(), projectId),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+  });
+}
+
+/** Encerra a sessão (ou só grava a nota de uma já encerrada). */
+export function useEndSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sessionId, note }: { sessionId: string; note?: string }) =>
+      endSession(browserSupabase(), sessionId, note),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+        // A central mostra a nota mais recente (`latestNote` do pacote do projeto).
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+      ]),
+  });
+}
+
+/** Fecha as sessões paradas há 2 h; devolve quantas foram fechadas. */
+export function useExpireStaleSessions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      (await expireStaleSessions(browserSupabase(), new Date())).length,
+    onSuccess: (closed) => {
+      if (closed > 0)
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.sessions.all,
+        });
+    },
+  });
+}
+
+/** Última sessão encerrada do projeto que ficou sem nota (null = nada a avisar). */
+export function useSessionWithoutNote(projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.sessions.withoutNote(projectId),
+    queryFn: () => findSessionWithoutNote(browserSupabase(), projectId),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Diário do projeto: notas da mais nova para a mais antiga, até `limit`. */
+export function useResumeNotes(projectId: string, limit: number, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.sessions.notes(projectId, limit),
+    queryFn: () => listResumeNotes(browserSupabase(), projectId, limit),
+    enabled,
+    // Ao pedir "ver mais", mantém a lista atual na tela até a nova chegar.
+    placeholderData: (previous) => previous,
+  });
+}
+
+/** Pede à IA uma nota de retomada para o projeto (só sugere). */
+export function useSuggestResumeNote() {
+  return useMutation({ mutationFn: requestResumeNote });
 }
 
 /** Adiciona ou remove links de apoio do projeto. */

@@ -41,6 +41,7 @@ export const ICON_NAMES = [
   "progress_activity",
   "search",
   "settings",
+  "stop_circle",
   "timeline",
   "today",
   "upload_file",

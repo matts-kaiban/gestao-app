@@ -141,6 +141,8 @@ export function TaskRow({ task, sortable = true }: TaskRowProps) {
 
   return (
     <li
+      id={`task-${task.id}`}
+      tabIndex={-1}
       ref={setNodeRef}
       style={{
         transform: CSS.Translate.toString(transform),
@@ -148,7 +150,7 @@ export function TaskRow({ task, sortable = true }: TaskRowProps) {
       }}
       data-dragging={isDragging || undefined}
       className={cn(
-        "flex min-h-12 items-center gap-1 rounded-m3-sm bg-surface pr-1",
+        "flex min-h-12 items-center gap-1 rounded-m3-sm bg-surface pr-1 outline-none focus-visible:ring-2 focus-visible:ring-primary",
         isDragging && "relative z-10 shadow-elevation-2",
       )}
     >

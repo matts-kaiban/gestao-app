@@ -15,6 +15,7 @@ import {
   type TaskOrigin,
   type TaskRow,
 } from "./mappers";
+import { touchSessionQuietly } from "./sessions";
 
 type TaskUpdate = Database["public"]["Tables"]["tasks"]["Update"];
 
@@ -96,6 +97,7 @@ export async function createTask(
       .select(TASK_COLUMNS)
       .single(),
   );
+  touchSessionQuietly(sb, row.project_id);
   return toDomainTask(row);
 }
 
@@ -136,6 +138,7 @@ export async function updateTask(
       .select(TASK_COLUMNS)
       .single(),
   );
+  touchSessionQuietly(sb, row.project_id);
   return toDomainTask(row);
 }
 
@@ -172,9 +175,36 @@ export async function getTaskDetail(sb: Sb, id: string): Promise<TaskDetail> {
  * arquivos anexados a ela no Storage.
  */
 export async function deleteTask(sb: Sb, id: string): Promise<void> {
+  // Depois de apagada não dá mais para saber o projeto: lê antes (best effort).
+  const projectId = await sb
+    .from("tasks")
+    .select("project_id")
+    .eq("id", id)
+    .maybeSingle()
+    .then(
+      (r) => r.data?.project_id ?? null,
+      () => null,
+    );
   await deleteWithAttachmentFiles(sb, { taskId: id }, async () =>
     check(await sb.from("tasks").delete().eq("id", id)),
   );
+  touchSessionQuietly(sb, projectId);
+}
+
+/** Marca atividade no projeto da etapa (reordenar e mover tarefas). */
+function touchSessionOfStage(sb: Sb, stageId: string): void {
+  void (async () => {
+    try {
+      const { data } = await sb
+        .from("stages")
+        .select("project_id")
+        .eq("id", stageId)
+        .maybeSingle();
+      touchSessionQuietly(sb, data?.project_id);
+    } catch (error) {
+      console.warn("[sessão] não foi possível marcar atividade", error);
+    }
+  })();
 }
 
 /**
@@ -196,6 +226,7 @@ export async function moveTaskToStage(
       p_ordered_ids: orderedIds,
     }),
   );
+  touchSessionOfStage(sb, stageId);
 }
 
 /** Grava `position` = índice na ordem dada, dentro da etapa. */
@@ -214,4 +245,5 @@ export async function reorderTasks(
     ),
   );
   results.forEach(check);
+  touchSessionOfStage(sb, stageId);
 }

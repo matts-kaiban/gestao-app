@@ -32,6 +32,17 @@ export const queryKeys = {
     /** Itens novos da caixa de entrada. */
     new: ["inbox", "new"] as const,
   },
+  sessions: {
+    all: ["sessions"] as const,
+    /** A sessão de trabalho aberta (de qualquer projeto). */
+    open: ["sessions", "open"] as const,
+    /** Última sessão encerrada do projeto sem nota de retomada. */
+    withoutNote: (projectId: string) =>
+      ["sessions", "without-note", projectId] as const,
+    /** Diário de notas do projeto, com o limite da página. */
+    notes: (projectId: string, limit: number) =>
+      ["sessions", "notes", projectId, limit] as const,
+  },
   ai: {
     /** Classificação de um item da caixa (uma chamada por item aberto). */
     classify: (inboxItemId: string) => ["ai", "classify", inboxItemId] as const,
