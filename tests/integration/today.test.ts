@@ -8,7 +8,12 @@ import {
   undoCompleteTask,
   unhideProjectToday,
 } from "@/lib/data/today";
-import { createProject, createProjectFromStructure } from "@/lib/data/projects";
+import { listOpenTasks } from "@/lib/data/open-tasks";
+import {
+  createProject,
+  createProjectFromStructure,
+  updateProject,
+} from "@/lib/data/projects";
 import { createTask, getTaskDetail } from "@/lib/data/tasks";
 import {
   createTestUser,
@@ -143,7 +148,66 @@ describe.skipIf(!hasTestEnv)("Hoje e recorrência (camada de dados)", () => {
     expect(titles).not.toContain(done.title);
     expect(titles.indexOf("Atrasada")).toBeLessThan(titles.indexOf("De hoje"));
     expect(titles.indexOf("De hoje")).toBeLessThan(titles.indexOf("Hábito"));
-    expect([overdue.id, due.id, rec.id].length).toBe(3);
+    const byId = new Map(
+      items.flatMap((i) => (i.kind === "project" ? [] : [[i.task.id, i] as const])),
+    );
+    expect(byId.get(overdue.id)).toMatchObject({ kind: "task", overdue: true });
+    expect(byId.get(due.id)).toMatchObject({ kind: "task", overdue: false });
+    expect(byId.get(rec.id)).toMatchObject({ kind: "recurring" });
+  });
+
+  it("tarefas de projeto arquivado ou concluído não aparecem no Hoje nem em Todas; pausado e sem projeto aparecem", async () => {
+    const mk = async (name: string, status?: "paused" | "archived" | "done") => {
+      const id = await createProject(sb, { name });
+      if (status) await updateProject(sb, id, { status });
+      return id;
+    };
+    const archived = await mk("Arquivado", "archived");
+    const finished = await mk("Concluído", "done");
+    const paused = await mk("Pausado", "paused");
+    const active = await mk("Ativo");
+    const late = "2026-11-01";
+    await createTask(sb, { title: "venc arquivado", projectId: archived, dueDate: late });
+    await createTask(sb, { title: "venc concluído", projectId: finished, dueDate: late });
+    await createTask(sb, { title: "venc pausado", projectId: paused, dueDate: late });
+    await createTask(sb, { title: "venc ativo", projectId: active, dueDate: late });
+    await createTask(sb, { title: "venc avulsa", dueDate: late });
+    await createTask(sb, { title: "hábito arquivado", projectId: archived, recurrence: { type: "daily" } });
+    await createTask(sb, { title: "sem data arquivado", projectId: archived });
+    await createTask(sb, { title: "sem data pausado", projectId: paused });
+    await createTask(sb, { title: "sem data avulsa" });
+    await createTask(sb, { title: "futura arquivado", projectId: archived, dueDate: "2026-11-20" });
+
+    const hoje = (await fetchTodayInput(sb, TODAY)).tasks.map((t) => t.title);
+    expect(hoje).toEqual(
+      expect.arrayContaining(["venc pausado", "venc ativo", "venc avulsa"]),
+    );
+    expect(hoje).not.toContain("venc arquivado");
+    expect(hoje).not.toContain("venc concluído");
+    expect(hoje).not.toContain("hábito arquivado");
+
+    const todas = (await listOpenTasks(sb, TODAY)).map((t) => t.title);
+    expect(todas).toEqual(
+      expect.arrayContaining(["sem data pausado", "sem data avulsa"]),
+    );
+    expect(todas).not.toContain("sem data arquivado");
+    expect(todas).not.toContain("futura arquivado");
+    expect(
+      (await listOpenTasks(sb, TODAY)).find((t) => t.title === "sem data pausado")
+        ?.projectName,
+    ).toBe("Pausado");
+  });
+
+  it("desfazer usa o dia carimbado na ação, não o dia atual", async () => {
+    const task = await createTask(sb, {
+      title: "Virou o dia",
+      recurrence: { type: "daily" },
+    });
+    // Concluída às 23h59 (dia 06) e de novo depois da meia-noite (dia 07).
+    await completeTask(sb, task, "2026-11-06");
+    await completeTask(sb, task, "2026-11-07");
+    await undoCompleteTask(sb, task, "2026-11-06");
+    expect(await completions(sb, task.id)).toEqual(["2026-11-07"]);
   });
 
   it("fetchTodayInput não traz dados de outro usuário nem campos que a IA/Hoje não usam", async () => {

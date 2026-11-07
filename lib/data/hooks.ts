@@ -65,6 +65,7 @@ import {
   fetchTodayInput,
   hideProjectToday,
   listNextTasks,
+  stampDate,
   undoCompleteTask,
   unhideProjectToday,
   type TodayInput,
@@ -141,12 +142,15 @@ export function useOpenTasks(today: string) {
   });
 }
 
-export type TodayAction =
+export type TodayActionInput =
   | { type: "complete" | "undo-complete"; task: DomainTask }
   | { type: "hide" | "unhide"; projectId: string };
 
+/** A ação com o dia (Brasília) em que foi feita: gravar e desfazer usam sempre esse dia. */
+export type TodayAction = TodayActionInput & { date: string };
+
 /** O Hoje já sem o item que a ação tira da tela (mostrado enquanto salva). */
-function applyTodayAction(data: TodayData, action: TodayAction, today: string): TodayData {
+function applyTodayAction(data: TodayData, action: TodayAction): TodayData {
   const { input } = data;
   if (action.type === "complete") {
     const { task } = action;
@@ -157,7 +161,7 @@ function applyTodayAction(data: TodayData, action: TodayAction, today: string): 
           ? { ...input, tasks: input.tasks.filter((t) => t.id !== task.id) }
           : {
               ...input,
-              completions: [...input.completions, { taskId: task.id, date: today }],
+              completions: [...input.completions, { taskId: task.id, date: action.date }],
             },
     };
   }
@@ -177,30 +181,30 @@ function applyTodayAction(data: TodayData, action: TodayAction, today: string): 
  * Concluir (comum ou recorrente) e "Hoje não", com "Desfazer". A linha some na
  * hora e volta se o salvamento falhar.
  */
-export function useTodayMutation(today: string) {
+export function useTodayMutation() {
   const queryClient = useQueryClient();
-  const key = queryKeys.tasks.today(today);
   const mutation = useMutation({
     mutationFn: async (action: TodayAction) => {
       const sb = browserSupabase();
       switch (action.type) {
         case "complete":
-          return completeTask(sb, action.task, today);
+          return completeTask(sb, action.task, action.date);
         case "undo-complete":
-          return undoCompleteTask(sb, action.task, today);
+          return undoCompleteTask(sb, action.task, action.date);
         case "hide":
-          return hideProjectToday(sb, action.projectId, today);
+          return hideProjectToday(sb, action.projectId, action.date);
         case "unhide":
-          return unhideProjectToday(sb, action.projectId, today);
+          return unhideProjectToday(sb, action.projectId, action.date);
       }
     },
     onMutate: async (action) => {
+      const key = queryKeys.tasks.today(action.date);
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueryData<TodayData>(key);
       if (previous)
         queryClient.setQueryData<TodayData>(
           key,
-          applyTodayAction(previous, action, today),
+          applyTodayAction(previous, action),
         );
       return { previous };
     },
@@ -211,7 +215,7 @@ export function useTodayMutation(today: string) {
           action: {
             label: "Desfazer",
             onClick: () =>
-              mutation.mutate({ type: "undo-complete", task: action.task }),
+              mutation.mutate({ type: "undo-complete", task: action.task, date: action.date }),
           },
         });
       else if (action.type === "hide")
@@ -219,12 +223,13 @@ export function useTodayMutation(today: string) {
           action: {
             label: "Desfazer",
             onClick: () =>
-              mutation.mutate({ type: "unhide", projectId: action.projectId }),
+              mutation.mutate({ type: "unhide", projectId: action.projectId, date: action.date }),
           },
         });
     },
     onError: (_error, action, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      if (context?.previous)
+        queryClient.setQueryData(queryKeys.tasks.today(action.date), context.previous);
       toast.error(
         action.type === "complete" || action.type === "undo-complete"
           ? "Não foi possível salvar a conclusão."
@@ -237,7 +242,11 @@ export function useTodayMutation(today: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
       ]),
   });
-  return mutation;
+  return {
+    /** Carimba o dia de Brasília do momento da ação (não o do último render). */
+    mutate: (action: TodayActionInput) =>
+      mutation.mutate(stampDate(action) as TodayAction),
+  };
 }
 
 export function useCategories() {

@@ -1,5 +1,5 @@
 import { nextTask } from "@/lib/domain/next-task";
-import { weekRange } from "@/lib/domain/dates";
+import { todayInSaoPaulo, weekRange } from "@/lib/domain/dates";
 import type { buildToday } from "@/lib/domain/today";
 import type { DomainStage, DomainTask } from "@/lib/domain/types";
 import { fetchAllPages } from "./paginate";
@@ -28,6 +28,17 @@ type ListRow = Pick<
   | "recurrence"
   | "completed_at"
 >;
+
+/** Projetos cujas tarefas entram no Hoje e em "Todas as tarefas". */
+export const OPEN_PROJECT_STATUSES = ["active", "paused"];
+
+/** A ação do Hoje carimba o dia em que foi feita: o "Desfazer" usa exatamente esse dia. */
+export function stampDate<T extends object>(
+  action: T,
+  now: Date = new Date(),
+): T & { date: string } {
+  return { ...action, date: todayInSaoPaulo(now) };
+}
 
 /** Violação de índice único do Postgres. */
 const UNIQUE_VIOLATION = "23505";
@@ -58,15 +69,35 @@ export async function fetchTodayInput(
   assertDate(today);
   const { start } = weekRange(today);
 
-  const [tasks, projects, completions, hidden] = await Promise.all([
+  const [loose, inProjects, projects, completions, hidden] = await Promise.all([
+    // Tarefas sem projeto.
     fetchAllPages<ListRow>((from, to) =>
       sb
         .from("tasks")
         .select(TASK_LIST_COLUMNS, { count: "exact" })
+        .is("project_id", null)
         .neq("status", "done")
         .or(`recurrence.not.is.null,due_date.lte.${today}`)
         .order("id")
         .range(from, to),
+    ),
+    // Tarefas de projetos ativos ou pausados (encerrados e arquivados ficam de fora).
+    fetchAllPages<ListRow>(
+      (from, to) =>
+        sb
+          .from("tasks")
+          .select(`${TASK_LIST_COLUMNS}, projects!inner(status)`, {
+            count: "exact",
+          })
+          .in("projects.status", OPEN_PROJECT_STATUSES)
+          .neq("status", "done")
+          .or(`recurrence.not.is.null,due_date.lte.${today}`)
+          .order("id")
+          .range(from, to) as unknown as PromiseLike<{
+          data: ListRow[] | null;
+          error: unknown;
+          count: number | null;
+        }>,
     ),
     fetchAllPages((from, to) =>
       sb
@@ -96,7 +127,7 @@ export async function fetchTodayInput(
   ]);
 
   return {
-    tasks: tasks.map(toDomainTask),
+    tasks: [...loose, ...inProjects].map(toDomainTask),
     projects,
     completions: completions.map((c) => ({ taskId: c.task_id, date: c.date })),
     hiddenProjectIds: hidden.map((h) => h.project_id),

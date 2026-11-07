@@ -24,7 +24,7 @@ import type { DomainTask } from "@/lib/domain/types";
 export function TodayList() {
   const today = useToday();
   const query = useTodayData(today);
-  const mutation = useTodayMutation(today);
+  const mutation = useTodayMutation();
   const openDetail = useOpenTaskDetail();
 
   const view = useMemo(() => {
@@ -204,7 +204,7 @@ function TaskLine({
         <button
           type="button"
           onClick={onOpen}
-          className="min-w-0 flex-1 cursor-pointer py-2 text-left"
+          className="state-layer min-w-0 flex-1 cursor-pointer rounded-m3-sm px-1 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {text}
         </button>
