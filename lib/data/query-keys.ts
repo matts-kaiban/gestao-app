@@ -31,6 +31,9 @@ export const queryKeys = {
   categories: {
     all: ["categories"] as const,
   },
+  templates: {
+    all: ["templates"] as const,
+  },
   inbox: {
     all: ["inbox"] as const,
     /** Itens novos da caixa de entrada. */
@@ -53,6 +56,11 @@ export const queryKeys = {
     /** Nota sugerida do projeto desde a última nota (`null` = ainda sem nota). */
     resumeNote: (projectId: string, lastNoteId: string | null) =>
       ["ai", "resume-note", projectId, lastNoteId ?? "none"] as const,
+    /** Partes sugeridas para uma tarefa ("Dividir com IA"). */
+    splitTask: (taskId: string) => ["ai", "split-task", taskId] as const,
+    /** Tarefas sugeridas para uma etapa ("Sugerir tarefas com IA"). */
+    stageTasks: (stageId: string, round: number) =>
+      ["ai", "stage-tasks", stageId, round] as const,
   },
 };
 

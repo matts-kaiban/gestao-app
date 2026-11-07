@@ -85,6 +85,10 @@ export class AiUnavailableError extends Error {
 export const AI_UNAVAILABLE_MESSAGE =
   "A IA gratuita atingiu o limite agora. O item continua na caixa de entrada.";
 
+/** Resposta 503 das rotas de IA no meio do projeto (split-task, stage-tasks). */
+export const AI_UNAVAILABLE_RETRY_MESSAGE =
+  "A IA gratuita atingiu o limite agora. Tente de novo em alguns minutos.";
+
 /** Tempo máximo de cada chamada a um provedor. */
 export const AI_TIMEOUT_MS = 30_000;
 

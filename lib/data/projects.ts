@@ -40,6 +40,8 @@ export type ProjectInput = {
   categoryId?: string | null;
   deadline?: string | null;
   color?: string | null;
+  /** true = o projeto nasce fora da IA ("Não enviar para a IA", TRD 5.4). */
+  aiDisabled?: boolean;
 };
 
 /** Estrutura vinda da IA ou de um modelo, na ordem em que será criada. */
@@ -47,6 +49,8 @@ export type StructureInput = {
   name: string;
   categoryId?: string | null;
   deadline?: string | null;
+  /** Só na criação: projeto nascido de um modelo sigiloso fica fora da IA. */
+  aiDisabled?: boolean;
   stages: {
     name: string;
     estWeeks?: number | null;
@@ -168,6 +172,7 @@ export async function createProject(
         category_id: input.categoryId ?? null,
         deadline: input.deadline ?? null,
         color: input.color ?? null,
+        ...(input.aiDisabled ? { ai_disabled: true } : {}),
       })
       .select("id")
       .single(),
@@ -271,6 +276,7 @@ export async function createProjectFromStructure(
     name: s.name,
     categoryId: s.categoryId,
     deadline: s.deadline,
+    aiDisabled: s.aiDisabled,
   });
   try {
     for (const [stagePosition, stage] of s.stages.entries()) {

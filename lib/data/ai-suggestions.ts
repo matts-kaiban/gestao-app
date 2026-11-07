@@ -52,6 +52,9 @@ export async function recordSuggestion(
   return row.id;
 }
 
+/** Versão aceita de uma lista de tarefas (dividir tarefa / sugerir para a etapa). */
+export type TaskListFinal = { tasks: { title: string; weight: number }[] };
+
 /**
  * Grava a versão aceita (`final_json`) de uma sugestão — a diferença para o
  * `output_json` é a base do aprendizado (IA7) — e, se informado, o projeto
@@ -60,7 +63,7 @@ export async function recordSuggestion(
 export async function finalizeSuggestion(
   sb: Sb,
   suggestionId: string,
-  final: StructureInput,
+  final: StructureInput | TaskListFinal,
   projectId?: string,
 ): Promise<void> {
   must(

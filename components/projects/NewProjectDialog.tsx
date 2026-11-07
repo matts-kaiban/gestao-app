@@ -23,28 +23,59 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { useCategories, useCreateProject } from "@/lib/data/hooks";
+import {
+  useApplyTemplate,
+  useCategories,
+  useCreateProject,
+  useTemplates,
+} from "@/lib/data/hooks";
+import type { TemplateSummary } from "@/lib/data/templates";
 
 const NO_CATEGORY = "";
+const NO_TEMPLATE = "";
 
-/** Botão "Novo projeto" + diálogo de criação manual (nome, categoria e prazo). */
+const plural = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+function templateLabel(t: TemplateSummary): string {
+  return `${t.name} · ${plural(t.stages, "etapa", "etapas")}, ${plural(t.tasks, "tarefa", "tarefas")}`;
+}
+
+/**
+ * Botão "Novo projeto" + diálogo de criação manual (nome, categoria e prazo).
+ * "Usar modelo" (IA8) cria o projeto já com as etapas e tarefas de um modelo,
+ * sem IA.
+ */
 export function NewProjectDialog() {
   const router = useRouter();
   const create = useCreateProject();
+  const apply = useApplyTemplate();
   const { data: categories = [] } = useCategories();
+  const { data: templates = [] } = useTemplates();
   const nameId = useId();
   const deadlineId = useId();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
+  const [templateId, setTemplateId] = useState(NO_TEMPLATE);
   const [deadline, setDeadline] = useState("");
   const [invalid, setInvalid] = useState(false);
+  const template = templates.find((t) => t.id === templateId);
+  const pending = create.isPending || apply.isPending;
 
   const reset = () => {
     setName("");
     setCategoryId(NO_CATEGORY);
+    setTemplateId(NO_TEMPLATE);
     setDeadline("");
     setInvalid(false);
+  };
+
+  const chooseTemplate = (id: string) => {
+    setTemplateId(id);
+    const chosen = templates.find((t) => t.id === id);
+    // A categoria do modelo vem junto (dá para trocar depois de escolher).
+    if (chosen?.categoryId) setCategoryId(chosen.categoryId);
   };
 
   const submit = (e: FormEvent) => {
@@ -54,21 +85,22 @@ export function NewProjectDialog() {
       setInvalid(true);
       return;
     }
-    create.mutate(
-      {
-        name: trimmed,
-        categoryId: categoryId || null,
-        deadline: deadline || null,
+    const callbacks = {
+      onSuccess: (id: string) => {
+        setOpen(false);
+        reset();
+        router.push(`/projetos/${id}`);
       },
-      {
-        onSuccess: (id) => {
-          setOpen(false);
-          reset();
-          router.push(`/projetos/${id}`);
-        },
-        onError: () => toast.error("Não foi possível criar o projeto."),
-      },
-    );
+      onError: () => toast.error("Não foi possível criar o projeto."),
+    };
+    const input = {
+      name: trimmed,
+      categoryId: categoryId || null,
+      deadline: deadline || null,
+    };
+    if (template)
+      apply.mutate({ templateId: template.id, overrides: input }, callbacks);
+    else create.mutate(input, callbacks);
   };
 
   const categoryName =
@@ -91,10 +123,53 @@ export function NewProjectDialog() {
           <DialogHeader>
             <DialogTitle>Novo projeto</DialogTitle>
             <DialogDescription>
-              Dê um nome agora. Etapas, tarefas e links você adiciona na central
-              do projeto.
+              {template
+                ? "As etapas e tarefas vêm do modelo, todas em A fazer. Depois é só ajustar na central do projeto."
+                : "Dê um nome agora. Etapas, tarefas e links você adiciona na central do projeto."}
             </DialogDescription>
           </DialogHeader>
+
+          {templates.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <span className="text-label-l">Usar modelo</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="outlined"
+                      className="max-w-full self-start"
+                    />
+                  }
+                  aria-label={`Modelo: ${template?.name ?? "Sem modelo"}`}
+                >
+                  <Icon name="bookmark" size={20} />
+                  <span className="truncate">
+                    {template?.name ?? "Sem modelo"}
+                  </span>
+                  <Icon name="expand_more" size={20} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuRadioGroup
+                    value={templateId}
+                    onValueChange={(value) => chooseTemplate(String(value))}
+                  >
+                    <DropdownMenuRadioItem value={NO_TEMPLATE} closeOnClick>
+                      Sem modelo
+                    </DropdownMenuRadioItem>
+                    {templates.map((t) => (
+                      <DropdownMenuRadioItem
+                        key={t.id}
+                        value={t.id}
+                        closeOnClick
+                      >
+                        {templateLabel(t)}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1">
             <label htmlFor={nameId} className="text-label-l">
@@ -166,7 +241,7 @@ export function NewProjectDialog() {
             <DialogClose render={<Button type="button" variant="text" />}>
               Cancelar
             </DialogClose>
-            <Button type="submit" disabled={create.isPending}>
+            <Button type="submit" disabled={pending}>
               Criar
             </Button>
           </DialogFooter>

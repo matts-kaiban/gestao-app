@@ -191,6 +191,81 @@ export async function deleteTask(sb: Sb, id: string): Promise<void> {
   touchSessionQuietly(sb, projectId);
 }
 
+/** Tarefa revisada (título e peso) vinda de uma sugestão da IA. */
+export type TaskDraft = { title: string; weight: Weight };
+
+/**
+ * Troca a tarefa pelas partes dela (IA9) numa única transação (função
+ * `split_task`, migração 0008): as partes entram na mesma etapa e na posição
+ * da original, com `origin = 'ai'`, e a original é apagada (eventos `created`
+ * + `deleted`). Se algo falhar, a original continua. Os arquivos anexados à
+ * original saem do Storage depois. Devolve os ids novos, na ordem.
+ */
+export async function splitTask(
+  sb: Sb,
+  taskId: string,
+  tasks: TaskDraft[],
+  aiSuggestionId?: string | null,
+): Promise<string[]> {
+  let projectId: string | null = null;
+  let ids: string[] = [];
+  await deleteWithAttachmentFiles(sb, { taskId }, async () => {
+    projectId = await sb
+      .from("tasks")
+      .select("project_id")
+      .eq("id", taskId)
+      .maybeSingle()
+      .then(
+        (r) => r.data?.project_id ?? null,
+        () => null,
+      );
+    ids = must(
+      await sb.rpc("split_task", {
+        p_task_id: taskId,
+        p_tasks: tasks.map((t) => ({ title: t.title, weight: t.weight })),
+        ...(aiSuggestionId ? { p_ai_suggestion_id: aiSuggestionId } : {}),
+      }),
+    );
+  });
+  touchSessionQuietly(sb, projectId);
+  return ids;
+}
+
+/**
+ * Tarefas sugeridas para uma etapa (IA9), no fim dela, com `origin = 'ai'`.
+ * Um único insert: ou entram todas, ou nenhuma.
+ */
+export async function addTasksToStage(
+  sb: Sb,
+  stageId: string,
+  tasks: TaskDraft[],
+  aiSuggestionId?: string | null,
+): Promise<string[]> {
+  if (tasks.length === 0) return [];
+  const stage = must(
+    await sb.from("stages").select("project_id").eq("id", stageId).single(),
+  );
+  const start = await nextTaskPosition(sb, stage.project_id, stageId);
+  const rows = must(
+    await sb
+      .from("tasks")
+      .insert(
+        tasks.map((task, i) => ({
+          title: task.title,
+          weight: task.weight,
+          project_id: stage.project_id,
+          stage_id: stageId,
+          position: start + i,
+          origin: "ai",
+          ai_suggestion_id: aiSuggestionId ?? null,
+        })),
+      )
+      .select("id, position"),
+  );
+  touchSessionQuietly(sb, stage.project_id);
+  return [...rows].sort((a, b) => a.position - b.position).map((r) => r.id);
+}
+
 /** Marca atividade no projeto da etapa (reordenar e mover tarefas). */
 function touchSessionOfStage(sb: Sb, stageId: string): void {
   void (async () => {

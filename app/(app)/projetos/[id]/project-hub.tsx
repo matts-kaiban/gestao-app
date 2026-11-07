@@ -85,7 +85,12 @@ export function ProjectHub() {
           />
         </div>
         {view === "lista" ? (
-          <StageList projectId={id} stages={data.stages} tasks={data.tasks} />
+          <StageList
+            projectId={id}
+            stages={data.stages}
+            tasks={data.tasks}
+            aiEnabled={!data.project.ai_disabled}
+          />
         ) : (
           <ProjectKanban projectId={id} stages={data.stages} />
         )}

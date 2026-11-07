@@ -7,6 +7,10 @@ import {
 } from "@/lib/ai/prompts/breakdown";
 import { MAX_QUESTIONS } from "@/lib/ai/prompts/classify";
 import {
+  buildRegeneratePrompt,
+  previousBreakdownSchema,
+} from "@/lib/ai/prompts/regenerate";
+import {
   AI_UNAVAILABLE_MESSAGE,
   AiUnavailableError,
   generateStructured,
@@ -34,6 +38,8 @@ const bodySchema = z.object({
     ),
   categoryId: z.uuid().optional(),
   templateId: z.uuid().optional(),
+  /** "Pedir outra versão": a estrutura atual da revisão → rota `regenerate`. */
+  previous: previousBreakdownSchema.optional(),
 });
 
 function jsonError(error: string, status: number): Response {
@@ -41,18 +47,23 @@ function jsonError(error: string, status: number): Response {
 }
 
 /**
- * POST /api/ai/breakdown — `{inboxItemId, answers, categoryId?, templateId?}`
- * → `{suggestionId, result}`. Só sugere (IA10): grava a sugestão em
+ * POST /api/ai/breakdown — `{inboxItemId, answers, categoryId?, templateId?,
+ * previous?}` → `{suggestionId, result}`. Com `previous` ("Pedir outra
+ * versão") usa a rota `regenerate`. Só sugere (IA10): grava a sugestão em
  * `ai_suggestions`; projeto, etapas e tarefas só nascem no "Criar projeto".
+ * Modelo sigiloso (`templates.ai_disabled`) é ignorado pelo contexto.
  */
 export async function POST(request: Request): Promise<Response> {
+  let route: "breakdown" | "regenerate" = "breakdown";
   try {
     const { supabase } = await requireUser();
 
     const body: unknown = await request.json().catch(() => null);
     const parsed = bodySchema.safeParse(body);
     if (!parsed.success) return jsonError("Requisição inválida.", 400);
-    const { inboxItemId, answers, categoryId, templateId } = parsed.data;
+    const { inboxItemId, answers, categoryId, templateId, previous } =
+      parsed.data;
+    if (previous) route = "regenerate";
 
     const { data: item, error } = await supabase
       .from("inbox_items")
@@ -72,16 +83,19 @@ export async function POST(request: Request): Promise<Response> {
       }),
     ]);
 
-    const built = buildBreakdownPrompt({
+    const promptInput = {
       text: item.text,
       answers,
       categories,
       categoryId,
       today: todayInSaoPaulo(new Date()),
       learning,
-    });
+    };
+    const built = previous
+      ? buildRegeneratePrompt({ ...promptInput, previous })
+      : buildBreakdownPrompt(promptInput);
     const generated = await generateStructured({
-      route: "breakdown",
+      route,
       schema: breakdownSchema,
       system: built.system,
       prompt: built.prompt,
@@ -89,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
     const result = sanitizeBreakdownResult(generated.data, built.context);
 
     const suggestionId = await recordSuggestion(supabase, {
-      kind: "breakdown",
+      kind: route,
       provider: generated.provider,
       model: generated.model,
       input: built.context,
@@ -103,10 +117,10 @@ export async function POST(request: Request): Promise<Response> {
     if (e instanceof Response) return e;
     if (e instanceof AiUnavailableError) {
       // Só provedor, modelo, motivo e status: nunca o texto do usuário.
-      console.warn(`[ia] breakdown indisponível: ${e.summary}`);
+      console.warn(`[ia] ${route} indisponível: ${e.summary}`);
       return jsonError(AI_UNAVAILABLE_MESSAGE, 503);
     }
-    console.error("[ia] breakdown falhou", e);
+    console.error(`[ia] ${route} falhou`, e);
     return jsonError(
       "Não foi possível gerar a quebra agora. Tente de novo.",
       500,

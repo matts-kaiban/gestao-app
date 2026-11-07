@@ -1,4 +1,9 @@
-import type { BreakdownResult, ClassifyResult } from "./schemas";
+import type { PreviousBreakdown } from "./prompts/regenerate";
+import type {
+  BreakdownResult,
+  ClassifyResult,
+  TaskListResult,
+} from "./schemas";
 
 /** Mensagem mostrada quando a chamada nem chega ao servidor (sem internet). */
 export const AI_NETWORK_MESSAGE =
@@ -28,6 +33,13 @@ export type BreakdownRequest = {
   answers: Record<string, string>;
   categoryId?: string;
   templateId?: string;
+  /** "Pedir outra versão": a estrutura atual da revisão (rota `regenerate`). */
+  previous?: PreviousBreakdown;
+};
+
+export type TaskListResponse = {
+  suggestionId: string;
+  result: TaskListResult;
 };
 
 /** POST JSON para `/api/ai/<rota>` (navegador); erros viram `AiRequestError`. */
@@ -72,6 +84,19 @@ export function requestResumeNote(
   projectId: string,
 ): Promise<{ text: string }> {
   return postAi("resume-note", { projectId });
+}
+
+/** Partes menores de uma tarefa grande (IA9; só sugere). */
+export function requestSplitTask(taskId: string): Promise<TaskListResponse> {
+  return postAi("split-task", { taskId });
+}
+
+/** Tarefas sugeridas para uma etapa do projeto (IA9; só sugere). */
+export function requestStageTasks(
+  projectId: string,
+  stageId: string,
+): Promise<TaskListResponse> {
+  return postAi("stage-tasks", { projectId, stageId });
 }
 
 /** Mensagem para a tela a partir de qualquer erro das rotas de IA. */

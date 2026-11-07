@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/m3/switch";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
@@ -17,6 +18,7 @@ import { useCategories, useUpdateProject } from "@/lib/data/hooks";
 import type { ProjectRow, ProjectStatus } from "@/lib/data/mappers";
 import { projectProgress } from "@/lib/domain/progress";
 import type { DomainTask } from "@/lib/domain/types";
+import { SaveTemplateDialog } from "./SaveTemplateDialog";
 
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   active: "Ativo",
@@ -80,7 +82,10 @@ export function ProjectHeader({ project, tasks }: ProjectHeaderProps) {
               </span>
             )}
           </p>
-          <ProjectStatusMenu project={project} />
+          <div className="flex items-center gap-1">
+            <ProjectStatusMenu project={project} />
+            <ProjectMoreMenu project={project} />
+          </div>
         </div>
         <div className="flex shrink-0 flex-col items-end text-right">
           <span
@@ -141,6 +146,39 @@ function ProjectStatusMenu({ project }: { project: ProjectRow }) {
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Menu "Mais ações do projeto": por ora, "Salvar como modelo" (IA8). */
+function ProjectMoreMenu({ project }: { project: ProjectRow }) {
+  const [saving, setSaving] = useState(false);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="text"
+              size="icon"
+              className="text-on-surface-variant"
+            />
+          }
+        >
+          <Icon name="more_vert" label="Mais ações do projeto" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onClick={() => setSaving(true)}>
+            <Icon name="bookmark_add" />
+            Salvar como modelo
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <SaveTemplateDialog
+        project={project}
+        open={saving}
+        onOpenChange={setSaving}
+      />
+    </>
   );
 }
 

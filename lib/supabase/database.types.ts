@@ -632,6 +632,7 @@ export type Database = {
       };
       templates: {
         Row: {
+          ai_disabled: boolean;
           category_id: string | null;
           created_at: string;
           id: string;
@@ -641,6 +642,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          ai_disabled?: boolean;
           category_id?: string | null;
           created_at?: string;
           id?: string;
@@ -649,6 +651,7 @@ export type Database = {
           user_id?: string;
         };
         Update: {
+          ai_disabled?: boolean;
           category_id?: string | null;
           created_at?: string;
           id?: string;
@@ -778,6 +781,10 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      split_task: {
+        Args: { p_ai_suggestion_id?: string; p_task_id: string; p_tasks: Json };
+        Returns: string[];
       };
     };
     Enums: {

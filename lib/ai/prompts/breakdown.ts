@@ -38,7 +38,8 @@ export type BreakdownContext = {
   template: StructureInput | null;
 };
 
-function structureLines(
+/** Etapas e tarefas (com peso e semanas) em linhas, para o prompt. */
+export function structureLines(
   stages: {
     name: string;
     estWeeks?: number | null;
@@ -61,9 +62,13 @@ function structureLines(
 /**
  * Monta o prompt da `breakdown` (IA4, IA5, IA7, IA8). Função pura: o texto da
  * ideia e as respostas vão delimitados; referências marcadas `ai_disabled`
- * ficam de fora mesmo que cheguem aqui (TRD 5.4).
+ * ficam de fora mesmo que cheguem aqui (TRD 5.4). `extraSections` entram logo
+ * antes de "O que devolver" (a `regenerate` põe ali a versão anterior).
  */
-export function buildBreakdownPrompt(input: BreakdownPromptInput): {
+export function buildBreakdownPrompt(
+  input: BreakdownPromptInput,
+  extraSections: string[] = [],
+): {
   system: string;
   prompt: string;
   context: BreakdownContext;
@@ -119,6 +124,7 @@ export function buildBreakdownPrompt(input: BreakdownPromptInput): {
     template,
     references,
     habits,
+    ...extraSections,
     `O que devolver:
 - name: nome curto e claro do projeto.
 - categoryId: só um id da lista de categorias, se combinar; senão, deixe de fora.

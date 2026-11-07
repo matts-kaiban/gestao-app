@@ -74,7 +74,7 @@ test.describe("quebra do projeto pela IA", () => {
     ).toHaveValue("Novo site da Alfamarine");
     await expect(
       review.getByRole("button", { name: "Pedir outra versão" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
 
     const projectName = `Novo site da Alfamarine ${randomUUID().slice(0, 6)}`;
     await review
@@ -183,6 +183,58 @@ test.describe("quebra do projeto pela IA", () => {
     expect(
       (await listInbox(seedClient, "new")).some((row) => row.id === item.id),
     ).toBe(true);
+  });
+
+  test("pedir outra versão: com edições, confirma antes e troca pela nova sugestão", async ({
+    page,
+    seedClient,
+  }) => {
+    const { data: item, error } = await seedClient
+      .from("inbox_items")
+      .insert({ text: `Outra versão E2E ${randomUUID().slice(0, 8)}` })
+      .select("id")
+      .single();
+    if (error) throw error;
+
+    await page.goto(`/caixa?processar=${item.id}`);
+    await page
+      .getByRole("button", { name: "Pular" })
+      .click({ timeout: NAVIGATION_TIMEOUT });
+    const review = page.getByRole("region", { name: "Revisar sugestão" });
+    await expect(review).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
+    await expect(review.getByText("5 etapas · 16 tarefas")).toBeVisible();
+
+    // Com uma edição, pede confirmação; cancelar mantém a edição.
+    const nameField = review.getByRole("textbox", { name: "Nome do projeto" });
+    await nameField.fill("Nome que eu editei");
+    await review.getByRole("button", { name: "Pedir outra versão" }).click();
+    const confirm = page.getByRole("dialog", { name: "Pedir outra versão?" });
+    await expect(
+      confirm.getByText("Suas edições serão substituídas"),
+    ).toBeVisible();
+    await confirm.getByRole("button", { name: "Cancelar" }).click();
+    await expect(nameField).toHaveValue("Nome que eu editei");
+
+    const sent = page.waitForRequest("**/api/ai/breakdown");
+    await review.getByRole("button", { name: "Pedir outra versão" }).click();
+    await confirm.getByRole("button", { name: "Pedir outra versão" }).click();
+    // Vai a estrutura atual, já editada, como `previous`.
+    const body = (await sent).postDataJSON() as {
+      previous?: { name: string };
+    };
+    expect(body.previous?.name).toBe("Nome que eu editei");
+
+    // tests/fixtures/ai/regenerate.json: 4 etapas, 9 tarefas.
+    await expect(review.getByText("4 etapas · 9 tarefas")).toBeVisible({
+      timeout: NAVIGATION_TIMEOUT,
+    });
+    await expect(nameField).toHaveValue("Novo site da Alfamarine");
+    const { count } = await seedClient
+      .from("ai_suggestions")
+      .select("id", { count: "exact", head: true })
+      .eq("inbox_item_id", item.id)
+      .eq("kind", "regenerate");
+    expect(count).toBe(1);
   });
 
   test("revisão: pular perguntas, reordenar pelo teclado e esvaziar uma etapa", async ({

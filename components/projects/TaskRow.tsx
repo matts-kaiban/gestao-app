@@ -101,13 +101,15 @@ type TaskRowProps = {
   task: DomainTask;
   /** Tarefas sem etapa não entram no arrastar. */
   sortable?: boolean;
+  /** "Dividir com IA" (IA9); ausente = IA desligada ou tarefa que não divide. */
+  onSplit?: () => void;
 };
 
 /**
  * Uma tarefa na lista do projeto: concluir, renomear (tocar no título), abrir
- * o detalhe, peso, apagar e arrastar.
+ * o detalhe, peso, dividir com IA, apagar e arrastar.
  */
-export function TaskRow({ task, sortable = true }: TaskRowProps) {
+export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
   const mutation = useTaskMutation();
   const openDetail = useOpenTaskDetail();
   const [editing, setEditing] = useState(false);
@@ -250,6 +252,12 @@ export function TaskRow({ task, sortable = true }: TaskRowProps) {
           <Icon name="more_vert" label={`Mais ações para ${task.title}`} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {onSplit && (
+            <DropdownMenuItem onClick={onSplit}>
+              <Icon name="call_split" />
+              Dividir com IA
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             // mutateAsync: o aviso sai mesmo com a linha já desmontada pelo refetch.

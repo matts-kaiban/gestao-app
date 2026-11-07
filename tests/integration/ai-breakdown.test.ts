@@ -177,6 +177,68 @@ describe.skipIf(!hasTestEnv)("POST /api/ai/breakdown", () => {
     expect(still?.status).toBe("new");
   });
 
+  it("com previous pede outra versão (regenerate): manda a versão anterior e grava a nova sugestão", async () => {
+    vi.stubEnv("AI_MOCK", "1");
+    const item = await createInboxItem(client, "site novo para a Marina Azul");
+    const previous = {
+      name: "Site da Marina Azul (editado)",
+      stages: [
+        {
+          name: "Etapa que eu renomeei",
+          estWeeks: null,
+          tasks: [{ title: "Tarefa que eu escrevi", weight: 2 }],
+        },
+      ],
+    };
+
+    const response = await POST(
+      breakdownRequest({ inboxItemId: item.id, answers: {}, previous }),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      suggestionId: string;
+      result: { name: string; stages: { name: string }[] };
+    };
+    // tests/fixtures/ai/regenerate.json: 4 etapas.
+    expect(body.result.stages.map((s) => s.name)).toEqual([
+      "Planejamento",
+      "Identidade e layout",
+      "Construção",
+      "Publicação",
+    ]);
+
+    const { data: row, error } = await client
+      .from("ai_suggestions")
+      .select("kind, inbox_item_id, input_json, output_json")
+      .eq("id", body.suggestionId)
+      .single();
+    if (error) throw error;
+    expect(row).toMatchObject({ kind: "regenerate", inbox_item_id: item.id });
+    expect(row.output_json).toEqual(body.result);
+    const input = JSON.stringify(row.input_json);
+    expect(input).toContain("Etapa que eu renomeei");
+    expect(input).toContain("Tarefa que eu escrevi");
+    expect(input).toContain("Marina Azul");
+  });
+
+  it("previous inválido responde 400", async () => {
+    vi.stubEnv("AI_MOCK", "1");
+    const id = randomUUID();
+    for (const previous of [
+      "texto",
+      { name: "x" },
+      {
+        name: "x",
+        stages: [{ name: "y", tasks: [{ title: "z", weight: 9 }] }],
+      },
+    ]) {
+      const response = await POST(
+        breakdownRequest({ inboxItemId: id, answers: {}, previous }),
+      );
+      expect(response.status).toBe(400);
+    }
+  });
+
   it("com a IA indisponível responde 503, loga uma linha sem o texto e mantém o item", async () => {
     stubNoProviders();
     const item = await createInboxItem(client, "organizar a festa da firma");

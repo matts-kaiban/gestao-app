@@ -6,6 +6,8 @@ import {
   requestBreakdown,
   requestClassify,
   requestResumeNote,
+  requestSplitTask,
+  requestStageTasks,
 } from "@/lib/ai/client";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import type { DomainTask } from "@/lib/domain/types";
@@ -71,16 +73,25 @@ import {
   type TodayInput,
 } from "./today";
 import {
+  addTasksToStage,
   createTask,
   deleteTask,
   getTaskDetail,
   moveTaskToStage,
   reorderTasks,
+  splitTask,
   updateTask,
   type TaskDetail,
+  type TaskDraft,
   type TaskInput,
   type TaskPatch,
 } from "./tasks";
+import {
+  applyTemplate,
+  listTemplates,
+  saveAsTemplate,
+  type ApplyTemplateOverrides,
+} from "./templates";
 
 // O cliente é criado só quando a consulta roda (no navegador), nunca na
 // pré-renderização. createBrowserClient já reaproveita uma instância única.
@@ -751,6 +762,137 @@ export function useResumeNoteSuggestion(
     gcTime: 60 * 60_000,
     retry: false,
     refetchOnWindowFocus: false,
+  });
+}
+
+/** Modelos salvos (IA8), do mais novo ao mais antigo. */
+export function useTemplates() {
+  return useQuery({
+    queryKey: queryKeys.templates.all,
+    queryFn: () => listTemplates(browserSupabase()),
+  });
+}
+
+/** "Salvar como modelo": devolve o id do modelo. */
+export function useSaveTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, name }: { projectId: string; name: string }) =>
+      saveAsTemplate(browserSupabase(), projectId, name),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.templates.all }),
+  });
+}
+
+/** "Usar modelo": cria o projeto (sem IA) e devolve o id dele. */
+export function useApplyTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      templateId,
+      overrides,
+    }: {
+      templateId: string;
+      overrides: ApplyTemplateOverrides;
+    }) => applyTemplate(browserSupabase(), templateId, overrides),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
+}
+
+/**
+ * Sugestão da IA para dividir a tarefa (só sugere). Fica em cache enquanto a
+ * pessoa revisa; `refetch` = "Tentar de novo". Sai do cache ao confirmar.
+ */
+export function useSplitTaskSuggestion(taskId: string) {
+  return useQuery({
+    queryKey: queryKeys.ai.splitTask(taskId),
+    queryFn: () => requestSplitTask(taskId),
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/**
+ * Sugestão da IA de tarefas para a etapa (só sugere). `round` muda depois de
+ * uma confirmação: a sugestão usada fica para trás e a próxima é nova.
+ */
+export function useStageTasksSuggestion(
+  projectId: string,
+  stageId: string,
+  round: number,
+) {
+  return useQuery({
+    queryKey: queryKeys.ai.stageTasks(stageId, round),
+    queryFn: () => requestStageTasks(projectId, stageId),
+    staleTime: Infinity,
+    gcTime: 10 * 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export type AiTaskListConfirm = {
+  suggestionId: string;
+  tasks: TaskDraft[];
+};
+
+/** Grava a versão aceita (aprendizado); se falhar, só o aprendizado perde. */
+async function finalizeQuietly(
+  sb: Sb,
+  suggestionId: string,
+  tasks: TaskDraft[],
+): Promise<void> {
+  try {
+    await finalizeSuggestion(sb, suggestionId, { tasks });
+  } catch (error) {
+    console.warn("[ia] não foi possível gravar a versão final", error);
+  }
+}
+
+/**
+ * Confirma "Dividir com IA" (IA10): troca a tarefa pelas partes revisadas numa
+ * transação. Se falhar, a tarefa original continua.
+ */
+export function useConfirmSplit(taskId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ suggestionId, tasks }: AiTaskListConfirm) => {
+      const sb = browserSupabase();
+      const ids = await splitTask(sb, taskId, tasks, suggestionId);
+      await finalizeQuietly(sb, suggestionId, tasks);
+      return ids;
+    },
+    // A sugestão em cache não é removida aqui: o diálogo ainda a observa e a
+    // removeria → refetch → outra chamada à IA. A tarefa sumiu; o gcTime limpa.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
+  });
+}
+
+/**
+ * Confirma "Sugerir tarefas com IA" (IA10): cria as revisadas no fim da etapa.
+ * Para a próxima abertura pedir outra sugestão, quem chama troca a `round`.
+ */
+export function useAddStageTasks(stageId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ suggestionId, tasks }: AiTaskListConfirm) => {
+      const sb = browserSupabase();
+      const ids = await addTasksToStage(sb, stageId, tasks, suggestionId);
+      await finalizeQuietly(sb, suggestionId, tasks);
+      return ids;
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
   });
 }
 

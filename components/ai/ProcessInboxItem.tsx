@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { aiErrorMessage } from "@/lib/ai/client";
+import { aiErrorMessage, type BreakdownResponse } from "@/lib/ai/client";
 import type { ClassifyResult } from "@/lib/ai/schemas";
 import {
   useBreakdown,
@@ -43,19 +43,40 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
   const router = useRouter();
   const classify = useClassify(item.id);
   const breakdown = useBreakdown();
+  const regenerate = useBreakdown();
   const processInbox = useProcessInbox();
   /** Escolha da pessoa por cima da IA ("Na verdade é…"). */
   const [kind, setKind] = useState<ClassifyResult["kind"] | null>(null);
+  /** Última "outra versão" aceita da IA; vale por cima da 1ª quebra. */
+  const [regenerated, setRegenerated] = useState<BreakdownResponse | null>(
+    null,
+  );
 
   const classified = classify.data?.result;
   const currentKind = kind ?? classified?.kind;
+  const suggestion = regenerated ?? breakdown.data;
 
-  const runBreakdown = (answers: Record<string, string>) =>
+  const runBreakdown = (answers: Record<string, string>) => {
+    setRegenerated(null);
     breakdown.mutate({
       inboxItemId: item.id,
       answers,
       ...(classified?.categoryId ? { categoryId: classified.categoryId } : {}),
     });
+  };
+
+  // A revisão atual fica na tela enquanto a outra versão é gerada; se falhar,
+  // só aparece o aviso e nada se perde.
+  const requestAnotherVersion = (previous: StructureInput) => {
+    if (!breakdown.variables) return;
+    regenerate.mutate(
+      { ...breakdown.variables, previous },
+      {
+        onSuccess: setRegenerated,
+        onError: (error) => toast.error(aiErrorMessage(error)),
+      },
+    );
+  };
 
   // mutateAsync: o item sai da caixa (refetch) e este painel desmonta antes do
   // fim; os callbacks do `mutate` não rodariam mais, a Promise roda.
@@ -117,7 +138,7 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
     body = (
       <TaskForm
         initial={{
-          title: breakdown.data?.result.name ?? classified?.title ?? item.text,
+          title: suggestion?.result.name ?? classified?.title ?? item.text,
           weight: classified?.weight ?? 1,
           projectId: classified?.projectId ?? null,
         }}
@@ -125,8 +146,7 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
         onCreate={createTask}
         onProject={() => {
           setKind("project");
-          if (!breakdown.data && !classified?.questions.length)
-            runBreakdown({});
+          if (!suggestion && !classified?.questions.length) runBreakdown({});
         }}
       />
     );
@@ -141,15 +161,17 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
         }
       />
     );
-  } else if (breakdown.data) {
-    const { suggestionId, result } = breakdown.data;
+  } else if (suggestion) {
+    const { suggestionId, result } = suggestion;
     body = (
       <BreakdownReview
         key={suggestionId}
         result={result}
         pending={processInbox.isPending}
+        regenerating={regenerate.isPending}
         onCreate={(structure) => createProject(structure, suggestionId)}
         onConvertToTask={() => setKind("task")}
+        onRegenerate={requestAnotherVersion}
       />
     );
   } else {

@@ -43,16 +43,21 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
   reviewColumns,
   reviewFromBreakdown,
+  reviewIsEdited,
   reviewReducer,
   reviewSummary,
   reviewToStructure,
@@ -74,30 +79,44 @@ type BreakdownReviewProps = {
   pending?: boolean;
   onCreate: (structure: StructureInput) => void;
   onConvertToTask: () => void;
+  /** "Pedir outra versão": recebe a estrutura como está na tela agora. */
+  onRegenerate: (previous: StructureInput) => void;
+  /** Outra versão sendo gerada (a revisão atual continua na tela). */
+  regenerating?: boolean;
 };
 
 /**
  * Revisão da quebra (IA6): tudo editável antes de criar. Nada é gravado até
  * "Criar projeto" (IA10). Tarefas desmarcadas ficam de fora, e etapas sem
- * nenhuma tarefa marcada não são criadas.
+ * nenhuma tarefa marcada não são criadas. "Pedir outra versão" manda a
+ * estrutura atual para a IA fazer diferente; com edições, pede confirmação.
  */
 export function BreakdownReview({
   result,
   pending = false,
   onCreate,
   onConvertToTask,
+  onRegenerate,
+  regenerating = false,
 }: BreakdownReviewProps) {
   const [state, dispatch] = useReducer(reviewReducer, result, (r) =>
     reviewFromBreakdown(r),
   );
   const [dragColumns, setDragColumns] = useState<Columns | null>(null);
   const [addingStage, setAddingStage] = useState(false);
+  const [confirmRegenerate, setConfirmRegenerate] = useState(false);
   const nameId = useId();
   const deadlineId = useId();
 
   const summary = reviewSummary(state);
   const structure = reviewToStructure(state);
-  const canCreate = structure.name !== "" && summary.tasks > 0 && !pending;
+  const busy = pending || regenerating;
+  const canCreate = structure.name !== "" && summary.tasks > 0 && !busy;
+
+  const requestRegenerate = () => {
+    if (reviewIsEdited(state, result)) setConfirmRegenerate(true);
+    else onRegenerate(structure);
+  };
   const columns = dragColumns ?? reviewColumns(state);
   const tasksById = new Map(
     state.stages.flatMap((s) => s.tasks.map((t) => [t.id, t] as const)),
@@ -263,26 +282,55 @@ export function BreakdownReview({
           <Icon name="check" size={20} />
           Criar projeto
         </Button>
-        <Tooltip>
-          {/* O botão desativado não recebe o ponteiro: o gatilho é o invólucro. */}
-          <TooltipTrigger
-            render={
-              <span tabIndex={0} className="inline-flex rounded-m3-full" />
-            }
-          >
-            <Button variant="outlined" disabled>
+        <Button variant="outlined" disabled={busy} onClick={requestRegenerate}>
+          {regenerating ? (
+            <>
+              <Icon
+                name="progress_activity"
+                size={20}
+                className="animate-spin"
+              />
+              Gerando outra versão…
+            </>
+          ) : (
+            <>
+              <Icon name="auto_awesome" size={20} />
               Pedir outra versão
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Disponível em breve</TooltipContent>
-        </Tooltip>
-        <Button variant="text" disabled={pending} onClick={onConvertToTask}>
+            </>
+          )}
+        </Button>
+        <Button variant="text" disabled={busy} onClick={onConvertToTask}>
           Na verdade é só uma tarefa
         </Button>
         <p className="text-body-s text-on-surface-variant sm:ml-auto">
           Desmarque o que não fizer sentido
         </p>
       </div>
+
+      <Dialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Pedir outra versão?</DialogTitle>
+            <DialogDescription>
+              Suas edições serão substituídas pela nova versão da IA.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="text" />}>
+              Cancelar
+            </DialogClose>
+            <Button
+              variant="text"
+              onClick={() => {
+                setConfirmRegenerate(false);
+                onRegenerate(structure);
+              }}
+            >
+              Pedir outra versão
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

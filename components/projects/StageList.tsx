@@ -20,6 +20,8 @@ import { CSS } from "@dnd-kit/utilities";
 import { useQueryClient } from "@tanstack/react-query";
 import { useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { SplitTaskDialog } from "@/components/ai/SplitTaskDialog";
+import { StageTasksDialog } from "@/components/ai/StageTasksDialog";
 import { LinearProgress } from "@/components/m3/linear-progress";
 import { Button } from "@/components/ui/button";
 import {
@@ -67,19 +69,47 @@ type StageListProps = {
   projectId: string;
   stages: DomainStage[];
   tasks: DomainTask[];
+  /** false = projeto "Não enviar para a IA": sem as ações de IA (TRD 5.4). */
+  aiEnabled: boolean;
 };
+
+/** Dá para pedir à IA que divida a tarefa? (só finitas e não concluídas). */
+function canSplit(task: DomainTask): boolean {
+  return task.recurrence === null && task.status !== "done";
+}
 
 /**
  * Lista do projeto (P2): etapas com a porcentagem de cada uma e as tarefas
  * dentro, editáveis inline. Etapas e tarefas são reordenadas arrastando (ou
- * pelo teclado), e as tarefas podem mudar de etapa.
+ * pelo teclado), e as tarefas podem mudar de etapa. Com a IA liberada, dá para
+ * dividir uma tarefa e pedir tarefas para uma etapa (IA9), sempre com revisão.
  */
-export function StageList({ projectId, stages, tasks }: StageListProps) {
+export function StageList({
+  projectId,
+  stages,
+  tasks,
+  aiEnabled,
+}: StageListProps) {
   const queryClient = useQueryClient();
   const taskMutation = useTaskMutation();
   const stageMutation = useStageMutation();
   const [dragColumns, setDragColumns] = useState<Columns | null>(null);
   const [addingStage, setAddingStage] = useState(false);
+  const [splitting, setSplitting] = useState<DomainTask | null>(null);
+  const [suggestingFor, setSuggestingFor] = useState<DomainStage | null>(null);
+  // Depois de aceitar uma sugestão para a etapa, a próxima abertura pede outra.
+  const [suggestionRound, setSuggestionRound] = useState(0);
+  const suggestionUsed = useRef(false);
+
+  const openStageSuggestions = (stage: DomainStage) => {
+    if (suggestionUsed.current) {
+      suggestionUsed.current = false;
+      setSuggestionRound((n) => n + 1);
+    }
+    setSuggestingFor(stage);
+  };
+  const splitHandler = (task: DomainTask) =>
+    aiEnabled && canSplit(task) ? () => setSplitting(task) : undefined;
 
   const orderedStages = useMemo(
     () => [...stages].sort((a, b) => a.position - b.position),
@@ -209,6 +239,10 @@ export function StageList({ projectId, stages, tasks }: StageListProps) {
                 taskIds={columns[stage.id] ?? []}
                 tasksById={tasksById}
                 progress={stageProgress(stage.id, tasks)}
+                onSuggestTasks={
+                  aiEnabled ? () => openStageSuggestions(stage) : undefined
+                }
+                splitHandler={splitHandler}
               />
             ))}
           </ol>
@@ -223,7 +257,12 @@ export function StageList({ projectId, stages, tasks }: StageListProps) {
             <h3 className="px-1 text-title-m">Sem etapa</h3>
             <ul className="flex flex-col">
               {unstaged.map((task) => (
-                <TaskRow key={task.id} task={task} sortable={false} />
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  sortable={false}
+                  onSplit={splitHandler(task)}
+                />
               ))}
             </ul>
           </section>
@@ -247,6 +286,23 @@ export function StageList({ projectId, stages, tasks }: StageListProps) {
           Nova etapa
         </Button>
       )}
+
+      {aiEnabled && (
+        <>
+          <SplitTaskDialog
+            task={splitting}
+            onClose={() => setSplitting(null)}
+          />
+          <StageTasksDialog
+            stage={suggestingFor}
+            round={suggestionRound}
+            onAdded={() => {
+              suggestionUsed.current = true;
+            }}
+            onClose={() => setSuggestingFor(null)}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -256,9 +312,20 @@ type StageCardProps = {
   taskIds: string[];
   tasksById: Map<string, DomainTask>;
   progress: number;
+  /** "Sugerir tarefas com IA"; ausente = IA desligada no projeto. */
+  onSuggestTasks?: () => void;
+  /** Ação "Dividir com IA" de cada tarefa (undefined = sem a ação). */
+  splitHandler: (task: DomainTask) => (() => void) | undefined;
 };
 
-function StageCard({ stage, taskIds, tasksById, progress }: StageCardProps) {
+function StageCard({
+  stage,
+  taskIds,
+  tasksById,
+  progress,
+  onSuggestTasks,
+  splitHandler,
+}: StageCardProps) {
   const headingId = useId();
   const stageMutation = useStageMutation();
   const taskMutation = useTaskMutation();
@@ -365,6 +432,17 @@ function StageCard({ stage, taskIds, tasksById, progress }: StageCardProps) {
                 <Icon name="edit" />
                 Renomear etapa
               </DropdownMenuItem>
+              {onSuggestTasks && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    skipMenuFocus.current = true;
+                    onSuggestTasks();
+                  }}
+                >
+                  <Icon name="auto_awesome" />
+                  Sugerir tarefas com IA
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 variant="destructive"
                 onClick={() => setConfirmDelete(true)}
@@ -387,7 +465,7 @@ function StageCard({ stage, taskIds, tasksById, progress }: StageCardProps) {
             aria-label={`Tarefas de ${name}`}
           >
             {tasks.map((task) => (
-              <TaskRow key={task.id} task={task} />
+              <TaskRow key={task.id} task={task} onSplit={splitHandler(task)} />
             ))}
           </ul>
         </SortableContext>

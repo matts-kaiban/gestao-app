@@ -237,6 +237,32 @@ export function reviewToStructure(state: ReviewState): StructureInput {
   };
 }
 
+/** O que a pessoa vê e pode mudar na revisão (sem os ids locais). */
+function reviewSnapshot(state: ReviewState): string {
+  return JSON.stringify({
+    name: state.name,
+    deadline: state.deadline,
+    stages: state.stages.map((s) => ({
+      name: s.name,
+      tasks: s.tasks.map((t) => [t.title, t.weight, t.checked]),
+    })),
+  });
+}
+
+/**
+ * A revisão mudou em relação à sugestão da IA? (nome, prazo, etapas, tarefas,
+ * pesos, marcações ou ordem). Usado para confirmar antes de "Pedir outra versão".
+ */
+export function reviewIsEdited(
+  state: ReviewState,
+  result: BreakdownResult,
+): boolean {
+  return (
+    reviewSnapshot(state) !==
+    reviewSnapshot(reviewFromBreakdown(result, () => ""))
+  );
+}
+
 export type ReviewSummary = {
   stages: number;
   tasks: number;

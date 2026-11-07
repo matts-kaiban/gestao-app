@@ -252,6 +252,10 @@ async function collectHabits(sb: Sb): Promise<string[]> {
     .map((h) => h.text);
 }
 
+/**
+ * Estrutura do modelo escolhido. Modelo salvo de um projeto `ai_disabled` herda
+ * a marca e nunca vai para a IA (TRD 5.4): para o contexto, ele não existe.
+ */
 async function loadTemplate(
   sb: Sb,
   templateId: string,
@@ -260,6 +264,7 @@ async function loadTemplate(
     .from("templates")
     .select("name, structure_json")
     .eq("id", templateId)
+    .eq("ai_disabled", false)
     .maybeSingle();
   if (error) throw error;
   if (!data) return undefined;
