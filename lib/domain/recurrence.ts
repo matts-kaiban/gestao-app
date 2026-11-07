@@ -13,6 +13,21 @@ function isoWeekday(date: string): number {
   return dow === 0 ? 7 : dow;
 }
 
+/** "2 de 3 nesta semana": só para `timesPerWeek`; as outras regras devolvem null. */
+export function weekProgress(
+  task: DomainTask,
+  completions: Completion[],
+  date: string,
+): { done: number; times: number } | null {
+  const rule = task.recurrence;
+  if (rule === null || rule.type !== "timesPerWeek") return null;
+  const { start, end } = weekRange(date);
+  const done = completions.filter(
+    (c) => c.taskId === task.id && c.date >= start && c.date <= end,
+  ).length;
+  return { done, times: rule.times };
+}
+
 /** A tarefa vence na data? Recorrente: pela regra e pelas conclusões; comum: aberta e com dueDate <= data. */
 export function isDueOn(task: DomainTask, date: string, completions: Completion[]): boolean {
   if (task.status === "done") return false;

@@ -113,7 +113,25 @@ function toIsoTimestamp(value: string | null): string | null {
   return new Date(ms).toISOString();
 }
 
-export function toDomainTask(row: TaskRow): DomainTask {
+/** Colunas de `tasks` que o Hoje e "Todas as tarefas" leem (só o que o domínio usa). */
+export const TASK_LIST_COLUMNS =
+  "id, project_id, stage_id, title, weight, status, position, due_date, recurrence, completed_at";
+
+type DomainTaskRow = Pick<
+  TaskRow,
+  | "id"
+  | "project_id"
+  | "stage_id"
+  | "title"
+  | "weight"
+  | "status"
+  | "position"
+  | "due_date"
+  | "recurrence"
+  | "completed_at"
+>;
+
+export function toDomainTask(row: DomainTaskRow): DomainTask {
   return {
     id: row.id,
     projectId: row.project_id,

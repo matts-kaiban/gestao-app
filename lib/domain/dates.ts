@@ -17,6 +17,30 @@ function formatUtc(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+function utcMs(date: string): number {
+  const { y, m, d } = parseYmd(date);
+  return Date.UTC(y, m - 1, d);
+}
+
+function formatPtBr(date: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("pt-BR", { ...options, timeZone: "UTC" }).format(
+    new Date(utcMs(date)),
+  );
+}
+
+/** "3 de nov." */
+export function shortDate(date: string): string {
+  return formatPtBr(date, { day: "numeric", month: "short" });
+}
+
+/** "Hoje", "Amanhã" ou "segunda-feira, 9 de novembro". */
+export function dayLabel(date: string, today: string): string {
+  const diffDays = Math.round((utcMs(date) - utcMs(today)) / 86_400_000);
+  if (diffDays === 0) return "Hoje";
+  if (diffDays === 1) return "Amanhã";
+  return formatPtBr(date, { weekday: "long", day: "numeric", month: "long" });
+}
+
 /** Semana de segunda a domingo que contém a data. Aritmética em datas de calendário (UTC), sem deriva de fuso. */
 export function weekRange(date: string): { start: string; end: string } {
   const { y, m, d } = parseYmd(date);

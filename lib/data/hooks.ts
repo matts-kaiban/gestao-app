@@ -58,7 +58,17 @@ import {
   type StageInput,
   type StagePatch,
 } from "./stages";
+import { listOpenTasks } from "./open-tasks";
 import { listTags, setTaskTags, upsertTag, type TagInput } from "./tags";
+import {
+  completeTask,
+  fetchTodayInput,
+  hideProjectToday,
+  listNextTasks,
+  undoCompleteTask,
+  unhideProjectToday,
+  type TodayInput,
+} from "./today";
 import {
   createTask,
   deleteTask,
@@ -98,6 +108,136 @@ export function useBoardTasks(projectId?: string) {
     queryFn: () => listBoardTasks(browserSupabase(), { projectId }),
     refetchOnWindowFocus: true,
   });
+}
+
+/** O que a tela Hoje precisa no dia `today` (recarrega ao mudar o dia). */
+export type TodayData = {
+  input: TodayInput;
+  /** A próxima tarefa de cada projeto ativo, por id do projeto. */
+  nextTasks: Record<string, DomainTask>;
+};
+
+export function useTodayData(today: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.today(today),
+    queryFn: async (): Promise<TodayData> => {
+      const sb = browserSupabase();
+      const [input, nextTasks] = await Promise.all([
+        fetchTodayInput(sb, today),
+        listNextTasks(sb),
+      ]);
+      return { input, nextTasks };
+    },
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** "Todas as tarefas": abertas, não recorrentes, sem data ou de `today` em diante. */
+export function useOpenTasks(today: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.open(today),
+    queryFn: () => listOpenTasks(browserSupabase(), today),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export type TodayAction =
+  | { type: "complete" | "undo-complete"; task: DomainTask }
+  | { type: "hide" | "unhide"; projectId: string };
+
+/** O Hoje já sem o item que a ação tira da tela (mostrado enquanto salva). */
+function applyTodayAction(data: TodayData, action: TodayAction, today: string): TodayData {
+  const { input } = data;
+  if (action.type === "complete") {
+    const { task } = action;
+    return {
+      ...data,
+      input:
+        task.recurrence === null
+          ? { ...input, tasks: input.tasks.filter((t) => t.id !== task.id) }
+          : {
+              ...input,
+              completions: [...input.completions, { taskId: task.id, date: today }],
+            },
+    };
+  }
+  if (action.type === "hide") {
+    return {
+      ...data,
+      input: {
+        ...input,
+        hiddenProjectIds: [...input.hiddenProjectIds, action.projectId],
+      },
+    };
+  }
+  return data;
+}
+
+/**
+ * Concluir (comum ou recorrente) e "Hoje não", com "Desfazer". A linha some na
+ * hora e volta se o salvamento falhar.
+ */
+export function useTodayMutation(today: string) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.tasks.today(today);
+  const mutation = useMutation({
+    mutationFn: async (action: TodayAction) => {
+      const sb = browserSupabase();
+      switch (action.type) {
+        case "complete":
+          return completeTask(sb, action.task, today);
+        case "undo-complete":
+          return undoCompleteTask(sb, action.task, today);
+        case "hide":
+          return hideProjectToday(sb, action.projectId, today);
+        case "unhide":
+          return unhideProjectToday(sb, action.projectId, today);
+      }
+    },
+    onMutate: async (action) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<TodayData>(key);
+      if (previous)
+        queryClient.setQueryData<TodayData>(
+          key,
+          applyTodayAction(previous, action, today),
+        );
+      return { previous };
+    },
+    // Avisos no nível do hook: valem mesmo que a linha já tenha saído da tela.
+    onSuccess: (_data, action) => {
+      if (action.type === "complete")
+        toast("Tarefa concluída", {
+          action: {
+            label: "Desfazer",
+            onClick: () =>
+              mutation.mutate({ type: "undo-complete", task: action.task }),
+          },
+        });
+      else if (action.type === "hide")
+        toast("Projeto fora do Hoje até amanhã", {
+          action: {
+            label: "Desfazer",
+            onClick: () =>
+              mutation.mutate({ type: "unhide", projectId: action.projectId }),
+          },
+        });
+    },
+    onError: (_error, action, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      toast.error(
+        action.type === "complete" || action.type === "undo-complete"
+          ? "Não foi possível salvar a conclusão."
+          : "Não foi possível esconder o projeto.",
+      );
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
+  });
+  return mutation;
 }
 
 export function useCategories() {
