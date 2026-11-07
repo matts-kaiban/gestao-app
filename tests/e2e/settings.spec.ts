@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { strFromU8, unzipSync } from "fflate";
+import { removeAttachment, uploadAttachment } from "@/lib/data/attachments";
 import { createProject, getProjectBundle } from "@/lib/data/projects";
+import { createTask } from "@/lib/data/tasks";
 import { createCategory } from "@/lib/data/categories";
 import { expect, test } from "./support/authenticated";
 
@@ -95,7 +99,54 @@ test.describe("Configurações", () => {
     expect(project.category_id).toBeNull();
   });
 
-  test("mostra IA no mês, armazenamento de 1 GB, exportação em breve e a sessão", async ({
+  test("Exportar tudo baixa um zip com dados.json e os anexos", async ({
+    page,
+    seedClient,
+  }) => {
+    const projectName = `Exportar ${uid()}`;
+    const projectId = await createProject(seedClient, { name: projectName });
+    const task = await createTask(seedClient, {
+      title: "Tarefa exportada",
+      projectId,
+    });
+    const attachment = await uploadAttachment(
+      seedClient,
+      task.id,
+      new File(["conteudo do anexo"], "nota.txt", { type: "text/plain" }),
+    );
+
+    try {
+      await page.goto("/configuracoes");
+      const button = page.getByRole("button", { name: "Exportar tudo" });
+      await expect(button).toBeEnabled({ timeout: NAVIGATION_TIMEOUT });
+
+      const downloadPromise = page.waitForEvent("download");
+      await button.click();
+      const download = await downloadPromise;
+      expect(download.suggestedFilename()).toMatch(
+        /^gestao-app-\d{4}-\d{2}-\d{2}\.zip$/,
+      );
+
+      const entries = unzipSync(
+        new Uint8Array(readFileSync((await download.path())!)),
+      );
+      const json = JSON.parse(strFromU8(entries["dados.json"]!)) as {
+        version: number;
+        projects: { name: string }[];
+        exportErrors: unknown[];
+      };
+      expect(json.version).toBe(1);
+      expect(json.projects.map((p) => p.name)).toContain(projectName);
+      expect(json.exportErrors).toEqual([]);
+      expect(strFromU8(entries[`anexos/${task.id}/nota.txt`]!)).toBe(
+        "conteudo do anexo",
+      );
+    } finally {
+      await removeAttachment(seedClient, attachment);
+    }
+  });
+
+  test("mostra IA no mês, armazenamento de 1 GB, exportação e a sessão", async ({
     page,
   }) => {
     await page.goto("/configuracoes");
@@ -114,7 +165,9 @@ test.describe("Configurações", () => {
     ).toBeVisible();
 
     const exportSection = page.getByRole("region", { name: "Exportar" });
-    await expect(exportSection).toContainText("Disponível em breve");
+    await expect(
+      exportSection.getByRole("button", { name: "Exportar tudo" }),
+    ).toBeEnabled();
 
     const session = page.getByRole("region", { name: "Sessão" });
     await expect(session.getByRole("button", { name: "Sair" })).toBeVisible();

@@ -76,3 +76,41 @@ Objetivo: estudando ou trabalhando em outra janela, apertar uma tecla e cair dir
    - **Editando o destino do atalho:** em **Propriedades** → aba **Atalho**, o campo **Destino** termina com algo como `--app-id=...` ou `--app=https://seu-app.vercel.app/hoje`. Troque o final do endereço para `/capturar` (ou acrescente `--app=https://seu-app.vercel.app/capturar` no fim, mantendo o que já estava antes) e clique em **OK** *(não verificado: o texto exato do campo **Destino** varia com o navegador; se ele só tiver `--app-id=`, use o terceiro jeito)*.
    - **Atalho novo só para captura (o mais garantido):** na área de trabalho, clique com o botão direito → **Novo** → **Atalho**. Em **Local do item**, cole o caminho do navegador seguido do endereço, por exemplo `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app=https://seu-app.vercel.app/capturar`. Dê o nome `Capturar ideia`, depois repita o passo 4 nesse atalho para dar a tecla `Ctrl + Alt + Espaço`. O caminho do Edge ou do Chrome pode ser outro no seu computador.
 6. **Teste.** Aperte a tecla de atalho de qualquer janela: deve abrir a janela da captura, com o cursor já no campo. Digite, aperte **Enter** e a janela fecha sozinha. Se ela ficar aberta mostrando "Salvo", é porque não foi aberta como janela de aplicativo: isso é normal, o campo é limpo para a próxima ideia.
+
+## Backup e exportação
+
+O Supabase Free não faz backup e **pausa o projeto depois de 7 dias sem uso**. Por isso há duas proteções, e nada vai para o OneDrive corporativo.
+
+### O que roda todo dia
+
+O workflow `.github/workflows/backup.yml` roda todo dia às 06:00 UTC (03:00 em Brasília) e pode ser disparado à mão. Ele faz um `pg_dump --no-owner --format=custom` do banco de **produção** e grava `backups/AAAA-MM-DD.dump` (data de São Paulo) no repositório privado `gestao-app-backups`, apagando os dumps com mais de 30 dias. Como acessa o banco todo dia, também impede a pausa por inatividade. Duas execuções nunca se sobrepõem. Se o dump vier vazio, o workflow falha (e o GitHub avisa por e-mail).
+
+### Configurar (uma vez)
+
+1. **Crie o repositório privado** `gestao-app-backups` na sua conta do GitHub (pode estar vazio; marque "Add a README" para ele já ter o ramo `main`).
+2. **Crie um token fine-grained**: GitHub → Settings → Developer settings → Personal access tokens → *Fine-grained tokens* → *Generate new token*. Em *Repository access* escolha **Only select repositories** e marque só `gestao-app-backups`. Em *Permissions → Repository permissions* dê **Contents: Read and write** (nada mais). Defina a validade (ex.: 1 ano; anote para renovar).
+3. **Crie os dois secrets** no repositório do app (Settings → Secrets and variables → Actions → *New repository secret*):
+   - `SUPABASE_DB_URL`: a string de conexão do **session pooler** do projeto de **produção** (Supabase → Connect → *Session pooler*), com a senha do banco no lugar de `[YOUR-PASSWORD]`. Use o pooler (IPv4); a conexão direta só funciona por IPv6, que o GitHub Actions não tem.
+   - `BACKUP_REPO_TOKEN`: o token do passo 2.
+4. (Opcional) Se o repositório de backups não estiver na mesma conta/organização do repositório do app, crie a variável `BACKUP_REPO_OWNER` (aba *Variables*) com o dono dele. Sem ela, o dono é o mesmo do repositório do app.
+
+### Disparar à mão
+
+No repositório do app: **Actions → Backup diário → Run workflow**. Esperado: um arquivo `backups/<data de hoje>.dump` no repositório `gestao-app-backups`.
+
+### Restaurar um dump
+
+> **Cuidado:** restaure sempre num projeto Supabase **novo e vazio** (ou num Postgres local). Restaurar por cima do projeto em uso mistura e sobrescreve dados.
+
+```powershell
+# cliente PostgreSQL 17 ou mais novo; use a string do projeto novo
+pg_restore --no-owner --no-privileges --dbname "<string de conexão do projeto novo>" backups\AAAA-MM-DD.dump
+```
+
+O dump traz o schema `public` (tabelas, RLS, funções) e os dados. Usuários do Auth e arquivos do Storage vivem em outros schemas e **não** estão no dump: recrie o login no projeto novo e recupere os anexos pelo "Exportar tudo".
+
+### Exportar tudo (zip)
+
+Em **Configurações → Exportar → Exportar tudo** o navegador baixa `gestao-app-AAAA-MM-DD.zip` com `dados.json` (uma chave por tabela, só as suas linhas) e `anexos/<id da tarefa>/<nome>`. Mostra "Exportando… N de M arquivos" e dá para cancelar. Um anexo que não puder ser baixado não aborta a exportação: aparece em `exportErrors` no `dados.json`.
+
+> **Desvio do plano original:** não existe a rota `GET /api/export`. As funções da Vercel limitam a resposta a ~4,5 MB e os anexos podem somar 1 GB, então o zip é montado **no navegador** (`lib/data/export.ts`, com `fflate`), usando a sessão do próprio usuário. Como o zip é montado em memória, uma conta com muitos anexos grandes pode usar bastante RAM do aparelho.

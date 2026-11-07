@@ -1,0 +1,118 @@
+name: Backup diário
+
+# Todo dia às 06:00 UTC (03:00 em Brasília) faz um pg_dump do banco de produção
+# do Supabase e guarda o arquivo num repositório privado separado. Como acessa o
+# banco todo dia, também impede a pausa por inatividade do plano Free.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+# Duas execuções nunca se sobrepõem (e a que já está rodando não é cancelada).
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+# O token do GITHUB_TOKEN não precisa de nada além de ler este repositório:
+# quem escreve no repositório de backups é o BACKUP_REPO_TOKEN.
+permissions:
+  contents: read
+
+env:
+  BACKUP_REPO_OWNER: ${{ vars.BACKUP_REPO_OWNER || github.repository_owner }}
+  BACKUP_REPO_NAME: gestao-app-backups
+  RETENTION_DAYS: "30"
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Instalar o cliente PostgreSQL 17
+        # A versão do pg_dump precisa ser igual ou maior que a do servidor Supabase.
+        run: |
+          set -euo pipefail
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Fazer o pg_dump
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set +x
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then
+            echo "::error::O secret SUPABASE_DB_URL não está definido."
+            exit 1
+          fi
+          pg_dump --version
+          TODAY="$(TZ=America/Sao_Paulo date +%F)"
+          echo "TODAY=${TODAY}" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/dump"
+          DUMP="$RUNNER_TEMP/dump/${TODAY}.dump"
+          pg_dump --no-owner --format=custom "$SUPABASE_DB_URL" > "$DUMP"
+          if [ ! -s "$DUMP" ]; then
+            echo "::error::O pg_dump gerou um arquivo vazio."
+            exit 1
+          fi
+          # Um dump no formato custom de verdade tem o cabeçalho PGDMP.
+          if [ "$(head -c 5 "$DUMP")" != "PGDMP" ]; then
+            echo "::error::O arquivo gerado não é um dump válido."
+            exit 1
+          fi
+          echo "Dump de ${TODAY}: $(stat -c %s "$DUMP") bytes"
+
+      - name: Entrar no repositório de backups
+        env:
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set +x
+          if [ -z "${BACKUP_REPO_TOKEN:-}" ]; then
+            echo "::error::O secret BACKUP_REPO_TOKEN não está definido."
+            exit 1
+          fi
+          echo "::add-mask::${BACKUP_REPO_TOKEN}"
+
+      - name: Baixar o repositório de backups
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.BACKUP_REPO_OWNER }}/${{ env.BACKUP_REPO_NAME }}
+          token: ${{ secrets.BACKUP_REPO_TOKEN }}
+          path: backup-repo
+
+      - name: Guardar o dump e apagar os antigos
+        working-directory: backup-repo
+        run: |
+          set +x
+          set -euo pipefail
+          mkdir -p backups
+          cp "$RUNNER_TEMP/dump/${TODAY}.dump" "backups/${TODAY}.dump"
+
+          # Apaga dumps com mais de 30 dias, pela data no nome do arquivo.
+          CUTOFF="$(TZ=America/Sao_Paulo date -d "${RETENTION_DAYS} days ago" +%F)"
+          for f in backups/*.dump; do
+            day="$(basename "$f" .dump)"
+            if [[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && [[ "$day" < "$CUTOFF" ]]; then
+              echo "Apagando ${f} (anterior a ${CUTOFF})"
+              git rm -q -f -- "$f"
+            fi
+          done
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A backups
+          if git diff --cached --quiet; then
+            echo "Nada a registrar."
+            exit 0
+          fi
+          git commit -q -m "backup ${TODAY}"
+          git push
+          echo "Backup de ${TODAY} enviado."
