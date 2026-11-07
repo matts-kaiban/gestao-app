@@ -163,6 +163,35 @@ describe("buildExportZip", () => {
   });
 });
 
+describe("buildExportZip com falhas", () => {
+  it("o dados.json dentro do zip lista o arquivo que falhou", async () => {
+    const sb = fakeSb({
+      attachments: [
+        attachment("a1", "t1", "ok.txt", "u1/t1/ok.txt"),
+        attachment("a2", "t1", "ruim.txt", "u1/t1/ruim.txt"),
+      ],
+    });
+    const result = await buildExport(sb, {
+      fetchBlob: async (url) => {
+        if (url.includes("ruim")) throw new Error("HTTP 404");
+        return new Blob(["ok"]);
+      },
+    });
+    const zip = await buildExportZip(result);
+    const entries = unzipSync(new Uint8Array(await zip.arrayBuffer()));
+    expect(Object.keys(entries).sort()).toEqual([
+      "anexos/t1/ok.txt",
+      "dados.json",
+    ]);
+    const json = JSON.parse(strFromU8(entries["dados.json"]!)) as {
+      exportErrors: unknown[];
+    };
+    expect(json.exportErrors).toEqual([
+      { attachment_id: "a2", name: "ruim.txt", error: "HTTP 404" },
+    ]);
+  });
+});
+
 describe("exportFileName", () => {
   it("usa a data de São Paulo, não a de UTC", () => {
     // 02:30 UTC de 8/nov ainda é 23:30 de 7/nov em Brasília.

@@ -100,14 +100,42 @@ No repositório do app: **Actions → Backup diário → Run workflow**. Esperad
 
 ### Restaurar um dump
 
-> **Cuidado:** restaure sempre num projeto Supabase **novo e vazio** (ou num Postgres local). Restaurar por cima do projeto em uso mistura e sobrescreve dados.
+> **Este procedimento não foi executado de ponta a ponta.** Ele segue a documentação do `pg_restore` e do Supabase; teste num projeto descartável antes de precisar dele de verdade.
+
+**O que o dump contém.** O workflow roda `pg_dump` sem `--schema`, então o arquivo traz o banco inteiro: o schema `public` (tabelas, RLS, funções, dados), o schema `auth` (**usuários e hashes de senha**, identidades de login) e os metadados do `storage` (a lista de buckets e objetos). **Os bytes dos anexos não estão no dump.** Como ele tem hashes de senha, o repositório `gestao-app-backups` **precisa continuar privado**.
+
+**Por que não restaurar o dump inteiro.** Um projeto Supabase novo já tem os schemas `auth`, `storage` e as extensões criados e gerenciados pela plataforma; um `pg_restore` completo bate com esses objetos e dá erros. O caminho seguro é restaurar só os dados que importam:
+
+1. **Crie um projeto Supabase novo e vazio** (nunca restaure por cima do projeto em uso) e aplique as migrações do repositório: `supabase link --project-ref <ref>` e `supabase db push`. Isso recria tabelas, RLS, funções, triggers e o bucket `attachments`.
+2. **Restaure os usuários** (só dados, só as tabelas do Auth). Use o cliente PostgreSQL 17 ou mais novo e a string do **session pooler** do projeto novo:
+
+   ```powershell
+   pg_restore --data-only --no-owner --dbname "<string do projeto novo>" `
+     -t auth.users -t auth.identities backups\AAAA-MM-DD.dump
+   ```
+
+3. **Restaure os dados do `public`.** O gatilho `log_task_event` (em `tasks`) gravaria eventos duplicados durante a carga, e `--disable-triggers` exige superusuário (o papel `postgres` do Supabase não é). Sem superusuário, desligue o gatilho só durante a carga:
+
+   ```powershell
+   psql "<string do projeto novo>" -c "alter table public.tasks disable trigger user;"
+   pg_restore --data-only --schema=public --no-owner --exit-on-error --dbname "<string do projeto novo>" backups\AAAA-MM-DD.dump
+   psql "<string do projeto novo>" -c "alter table public.tasks enable trigger user;"
+   ```
+
+   Se tiver superusuário (por exemplo num Postgres local ou no `supabase start`), pode usar `--disable-triggers` no `pg_restore` em vez de desligar o gatilho à mão.
+4. **Reenvie os anexos.** Os arquivos não estão no dump: use um zip de "Exportar tudo" (pasta `anexos/<id da tarefa>/`) e envie cada arquivo para o bucket `attachments` com o mesmo caminho que está na coluna `storage_path_or_url` de cada linha de `attachments` (`<id do usuário>/<id da tarefa>/…`). Ainda não há ferramenta para isso no app. Mantenha também o zip mais recente de "Exportar tudo" guardado fora do Supabase.
+5. Aponte as variáveis de ambiente do app (Vercel) para o projeto novo e entre de novo.
+
+**O repositório de backups cresce.** Apagar um dump antigo só o tira da última versão: o histórico do Git guarda todos os arquivos já enviados. Se o repositório ficar grande demais, recomece o histórico (no repositório `gestao-app-backups`, com os dumps que quer manter):
 
 ```powershell
-# cliente PostgreSQL 17 ou mais novo; use a string do projeto novo
-pg_restore --no-owner --no-privileges --dbname "<string de conexão do projeto novo>" backups\AAAA-MM-DD.dump
+git checkout --orphan limpo
+git add -A
+git commit -m "histórico reiniciado"
+git branch -D main
+git branch -m main
+git push --force origin main
 ```
-
-O dump traz o schema `public` (tabelas, RLS, funções) e os dados. Usuários do Auth e arquivos do Storage vivem em outros schemas e **não** estão no dump: recrie o login no projeto novo e recupere os anexos pelo "Exportar tudo".
 
 ### Exportar tudo (zip)
 

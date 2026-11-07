@@ -31,6 +31,8 @@ describe("backup.yml", () => {
 
   it("tem permissões mínimas e usa os dois secrets", () => {
     expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(text).not.toMatch(/set\s+-\w*x/);
+    expect(text).toContain("set +x");
     expect(text).toContain("secrets.SUPABASE_DB_URL");
     expect(text).toContain("secrets.BACKUP_REPO_TOKEN");
     expect(text).toContain("gestao-app-backups");
