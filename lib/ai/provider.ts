@@ -14,17 +14,46 @@ import {
   type LanguageModel,
 } from "ai";
 import type { ZodType } from "zod";
+import { safeErrorDetail } from "./redact";
 import type { AiRoute } from "./schemas";
 
 export type { AiRoute } from "./schemas";
 
 export type ProviderName = "google" | "groq";
 
+/** Opções de chamada próprias de um provedor (repassadas ao `generateText`). */
+export type ProviderCallOptions = Pick<
+  Parameters<typeof generateText>[0],
+  "reasoning" | "providerOptions"
+>;
+
 /** Um provedor pronto para uso, na ordem de preferência. */
 export type ProviderCandidate = {
   name: ProviderName;
   modelId: string;
   model: LanguageModel;
+  callOptions?: ProviderCallOptions;
+};
+
+/**
+ * Gemini: pensamento mínimo. Sem isso o Gemini 3.x pensa no nível padrão e o
+ * `classify` levou 40,6 s (865 tokens de raciocínio para 91 de resposta),
+ * estourando o timeout. Com "minimal": ~12 s no classify e ~16 s na breakdown
+ * (medido em 07/11/2026, gemini-3.6-flash, nível gratuito). O AI SDK traduz o
+ * nível para cada família (thinkingLevel no 3.x, thinkingBudget no 2.5, o menor
+ * nível aceito nos modelos Pro).
+ */
+export const GOOGLE_CALL_OPTIONS: ProviderCallOptions = { reasoning: "minimal" };
+
+/**
+ * Groq: `json_schema` sem `strict`. O modo strict exige que TODO campo esteja em
+ * `required` (o Groq respondia 400: "The following properties must be listed in
+ * `required`: categoryId, projectId"). Nossos opcionais ficam fora do required
+ * (mesmo esquema do Gemini) e a validação de verdade é o `zod` no servidor, com
+ * uma nova tentativa se a resposta não passar.
+ */
+export const GROQ_CALL_OPTIONS: ProviderCallOptions = {
+  providerOptions: { groq: { strictJsonSchema: false } },
 };
 
 export type GenerateArgs<T> = {
@@ -45,6 +74,8 @@ export type GenerateResult<T> = {
 export type GenerateOptions = {
   providers?: ProviderCandidate[];
   timeoutMs?: number;
+  /** Tempo total para todas as tentativas (padrão `AI_TOTAL_BUDGET_MS`). */
+  budgetMs?: number;
 };
 
 /** Uma tentativa que não deu certo (sem prompt nem chave: pode ir para o log). */
@@ -92,6 +123,17 @@ export const AI_UNAVAILABLE_RETRY_MESSAGE =
 /** Tempo máximo de cada chamada a um provedor. */
 export const AI_TIMEOUT_MS = 30_000;
 
+/**
+ * Tempo máximo somando todas as tentativas (Gemini, nova tentativa e Groq).
+ * Sem ele o pior caso era 4 × 30 s = 120 s. As rotas de IA declaram
+ * `maxDuration = 60`; 50 s deixam folga para o Supabase antes e depois.
+ * Quando o Gemini estoura os 30 s, o Groq ainda tem 20 s (ele responde em ~2 s).
+ */
+export const AI_TOTAL_BUDGET_MS = 50_000;
+
+/** Com menos que isso no orçamento, nem tenta: a chamada não teria como responder. */
+const MIN_CALL_MS = 1_000;
+
 /** Tentativas por provedor quando a resposta não passa no esquema. */
 const SCHEMA_ATTEMPTS = 2;
 
@@ -133,28 +175,35 @@ function envValue(
  */
 export function resolveProviders(
   env: Record<string, string | undefined> = process.env,
+  /** Só para testes: `fetch` falso para ver o pedido montado pelo SDK. */
+  inject: { fetch?: typeof fetch } = {},
 ): ProviderCandidate[] {
   const providers: ProviderCandidate[] = [];
 
   const googleKey = envValue(env, "GOOGLE_GENERATIVE_AI_API_KEY");
   const googleModel = envValue(env, "GEMINI_MODEL");
   if (googleKey && googleModel) {
-    const google = createGoogleGenerativeAI({ apiKey: googleKey });
+    const google = createGoogleGenerativeAI({
+      apiKey: googleKey,
+      fetch: inject.fetch,
+    });
     providers.push({
       name: "google",
       modelId: googleModel,
       model: google(googleModel),
+      callOptions: GOOGLE_CALL_OPTIONS,
     });
   }
 
   const groqKey = envValue(env, "GROQ_API_KEY");
   const groqModel = envValue(env, "GROQ_MODEL");
   if (groqKey && groqModel) {
-    const groq = createGroq({ apiKey: groqKey });
+    const groq = createGroq({ apiKey: groqKey, fetch: inject.fetch });
     providers.push({
       name: "groq",
       modelId: groqModel,
       model: groq(groqModel),
+      callOptions: GROQ_CALL_OPTIONS,
     });
   }
 
@@ -186,6 +235,7 @@ async function callOnce<T>(
   try {
     const result = await Promise.race([
       generateText({
+        ...candidate.callOptions,
         model: candidate.model,
         instructions: args.system,
         prompt: args.prompt,
@@ -242,19 +292,58 @@ function classifyFailure(raw: unknown): FailureReason {
   return "unknown";
 }
 
-/** Log sem conteúdo do usuário (privacidade): só provedor, modelo e motivo. */
-function logFailure(
+/** `error.message` do corpo JSON de erro do provedor (Gemini e Groq usam esse formato). */
+function bodyMessage(responseBody: string | undefined): string | undefined {
+  if (!responseBody) return undefined;
+  try {
+    const body: unknown = JSON.parse(responseBody);
+    const error = (body as { error?: unknown } | null)?.error;
+    const message =
+      typeof error === "string"
+        ? error
+        : (error as { message?: unknown } | null)?.message;
+    return typeof message === "string" ? message : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Mensagem curta do erro do provedor para o log, já sem o prompt, sem a saída
+ * do modelo e sem segredos (ver `safeErrorDetail`). Em 4xx/5xx usa a mensagem
+ * do corpo da resposta, que é o que explica a recusa (ex.: esquema inválido).
+ */
+export function describeProviderError(
+  raw: unknown,
+  sent: string[] = [],
+): string {
+  const error = unwrap(raw);
+  if (!(error instanceof Error)) return safeErrorDetail(String(error), sent);
+  const fromBody = APICallError.isInstance(error)
+    ? bodyMessage(error.responseBody)
+    : undefined;
+  const cause =
+    error.cause instanceof Error && error.cause.message !== error.message
+      ? ` ${error.cause.message}`
+      : "";
+  return safeErrorDetail(fromBody ?? `${error.message}${cause}`, sent);
+}
+
+/** Log sem conteúdo do usuário (privacidade): provedor, modelo, motivo e erro redigido. */
+function logFailure<T>(
   candidate: ProviderCandidate,
-  route: AiRoute,
+  args: GenerateArgs<T>,
   reason: FailureReason,
   raw: unknown,
 ) {
   const error = unwrap(raw);
   const status = statusOf(error);
+  const detail = describeProviderError(error, [args.prompt, args.system]);
   console.warn(
-    `[ia] ${candidate.name}/${candidate.modelId} falhou em ${route}: ${reason}` +
+    `[ia] ${candidate.name}/${candidate.modelId} falhou em ${args.route}: ${reason}` +
       (status ? ` (HTTP ${status})` : "") +
-      (error instanceof Error ? ` [${error.name}]` : ""),
+      (error instanceof Error ? ` [${error.name}]` : "") +
+      (detail ? ` — ${detail}` : ""),
   );
 }
 
@@ -290,6 +379,10 @@ async function readFixture<T>(
  *    Outros erros (ex.: 400) também caem para o Groq, com log.
  * 3. Se nenhum responder, lança `AiUnavailableError`.
  * 4. Com `AI_MOCK=1`, devolve `tests/fixtures/ai/<rota>.json` (nunca em produção).
+ *
+ * Cada chamada tem até `AI_TIMEOUT_MS`, e todas juntas até `AI_TOTAL_BUDGET_MS`.
+ * Cada falha vai para o log com uma mensagem curta do provedor, sem prompt e
+ * sem chaves (`describeProviderError`).
  */
 export async function generateStructured<T>(
   args: GenerateArgs<T>,
@@ -303,6 +396,7 @@ export async function generateStructured<T>(
 
   const providers = options.providers ?? resolveProviders();
   const timeoutMs = options.timeoutMs ?? AI_TIMEOUT_MS;
+  const deadline = Date.now() + (options.budgetMs ?? AI_TOTAL_BUDGET_MS);
   const failures: AiFailure[] = [];
 
   if (providers.length === 0)
@@ -310,8 +404,25 @@ export async function generateStructured<T>(
 
   for (const candidate of providers) {
     for (let attempt = 1; attempt <= SCHEMA_ATTEMPTS; attempt++) {
+      // Cada chamada usa o menor entre o timeout dela e o que resta do orçamento.
+      const remaining = deadline - Date.now();
+      if (remaining < MIN_CALL_MS) {
+        console.warn(
+          `[ia] ${candidate.name}/${candidate.modelId} pulado em ${args.route}: orçamento de tempo esgotado`,
+        );
+        failures.push({
+          provider: candidate.name,
+          model: candidate.modelId,
+          reason: "timeout",
+        });
+        break;
+      }
       try {
-        const { data, usage } = await callOnce(candidate, args, timeoutMs);
+        const { data, usage } = await callOnce(
+          candidate,
+          args,
+          Math.min(timeoutMs, remaining),
+        );
         return {
           data,
           provider: candidate.name,
@@ -320,7 +431,7 @@ export async function generateStructured<T>(
         };
       } catch (error) {
         const reason = classifyFailure(error);
-        logFailure(candidate, args.route, reason, error);
+        logFailure(candidate, args, reason, error);
         if (reason === "invalid-output" && attempt < SCHEMA_ATTEMPTS) continue;
         const status = statusOf(error);
         failures.push({

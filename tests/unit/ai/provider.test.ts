@@ -5,6 +5,8 @@ import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z, type ZodType } from "zod";
 import {
+  AI_TIMEOUT_MS,
+  AI_TOTAL_BUDGET_MS,
   AiUnavailableError,
   generateStructured,
   isAiMockEnabled,
@@ -30,12 +32,13 @@ const ARGS = {
 
 type Step = string | Error | "hang";
 
-function apiError(statusCode: number): APICallError {
+function apiError(statusCode: number, responseBody?: string): APICallError {
   return new APICallError({
     message: `HTTP ${statusCode}`,
     url: "https://exemplo.invalid/v1",
     requestBodyValues: {},
     statusCode,
+    responseBody,
     isRetryable: statusCode === 429 || statusCode >= 500,
   });
 }
@@ -172,6 +175,52 @@ describe("generateStructured", () => {
     await generateStructured(ARGS, { providers: c.providers }).catch(() => {});
     const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
     expect(logged).not.toContain("pagar boleto");
+  });
+
+  it("o log traz a mensagem do corpo de erro do provedor (diagnóstico)", async () => {
+    const body = JSON.stringify({
+      error: {
+        message: "invalid JSON schema for response_format: 'required' is missing",
+        type: "invalid_request_error",
+      },
+    });
+    const c = candidates([apiError(400, body)], [VALID]);
+    await generateStructured(ARGS, { providers: c.providers });
+    expect(console.warn).toHaveBeenCalledWith(
+      expect.stringMatching(
+        /google\/gemini-teste falhou em classify: client-error \(HTTP 400\) \[AI_APICallError\] — invalid JSON schema for response_format/,
+      ),
+    );
+  });
+
+  it("o detalhe do log não leva prompt, sistema nem chaves, e é curto", async () => {
+    const body = JSON.stringify({
+      error: {
+        message:
+          `eco ${ARGS.prompt} ${ARGS.system} key=AIzaSyA1234567890abcdefghijk ` +
+          `gsk_abcdefghijklmnop1234 ${"x".repeat(400)}`,
+      },
+    });
+    const c = candidates([apiError(400, body)], [apiError(429)]);
+    await generateStructured(ARGS, { providers: c.providers }).catch(() => {});
+    const lines = vi.mocked(console.warn).mock.calls.map((call) =>
+      String(call[0]),
+    );
+    const logged = lines.join("\n");
+    expect(logged).not.toMatch(/pagar boleto|Você é um assistente/i);
+    expect(logged).not.toMatch(/AIza|gsk_/);
+    expect(logged).toContain("eco [prompt]");
+    const detail = lines[0].split(" — ")[1];
+    expect(detail.length).toBeLessThanOrEqual(200);
+  });
+
+  it("o detalhe de saída inválida omite o valor devolvido pelo modelo", async () => {
+    const leaked = JSON.stringify({ title: "Segredo do usuário", weight: 9 });
+    const c = candidates([leaked, leaked], [VALID]);
+    await generateStructured(ARGS, { providers: c.providers });
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain("invalid-output");
+    expect(logged).not.toContain("Segredo do usuário");
   });
 });
 
@@ -402,6 +451,149 @@ describe("AI_MOCK", () => {
     );
     expect(isAiMockEnabled({ AI_MOCK: "1", NODE_ENV: "test" })).toBe(true);
   });
+});
+
+/** Corpo de resposta válido no formato de cada provedor, para o `fetch` falso. */
+function providerResponse(url: string, text: string): Response {
+  const body = url.includes("groq")
+    ? {
+        id: "x",
+        created: 0,
+        model: "groq-x",
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: text },
+            finish_reason: "stop",
+          },
+        ],
+        usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+      }
+    : {
+        candidates: [
+          { content: { role: "model", parts: [{ text }] }, finishReason: "STOP" },
+        ],
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 },
+      };
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("pedido real montado pelos provedores (fetch falso)", () => {
+  const env = {
+    GOOGLE_GENERATIVE_AI_API_KEY: "chave-falsa-google",
+    GEMINI_MODEL: "gemini-3.6-flash",
+    GROQ_API_KEY: "chave-falsa-groq",
+    GROQ_MODEL: "openai/gpt-oss-120b",
+  };
+  const fixture = JSON.stringify(readFixtureFile("classify"));
+
+  function capture() {
+    const bodies: Record<string, Record<string, unknown>> = {};
+    const fetchFake: typeof fetch = async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      bodies[url.includes("groq") ? "groq" : "google"] = JSON.parse(
+        String(init?.body),
+      ) as Record<string, unknown>;
+      return providerResponse(url, fixture);
+    };
+    return { bodies, fetchFake };
+  }
+
+  it("Groq: json_schema sem strict (o modo strict exige todo campo no required)", async () => {
+    const { bodies, fetchFake } = capture();
+    const [, groq] = resolveProviders(env, { fetch: fetchFake });
+    const result = await generateStructured(
+      { ...ARGS, schema: classifySchema },
+      { providers: [groq] },
+    );
+    expect(result.provider).toBe("groq");
+    const format = bodies.groq.response_format as {
+      type: string;
+      json_schema: { strict: boolean; schema: { required: string[] } };
+    };
+    expect(format.type).toBe("json_schema");
+    expect(format.json_schema.strict).toBe(false);
+    // Os opcionais continuam fora do required: é isso que o strict recusava.
+    expect(format.json_schema.schema.required).not.toContain("projectId");
+  });
+
+  it("Gemini: pensamento mínimo (sem ele o classify passava de 30 s)", async () => {
+    const { bodies, fetchFake } = capture();
+    const [google] = resolveProviders(env, { fetch: fetchFake });
+    await generateStructured(
+      { ...ARGS, schema: classifySchema },
+      { providers: [google] },
+    );
+    const config = bodies.google.generationConfig as {
+      thinkingConfig?: { thinkingLevel?: string };
+      responseJsonSchema?: unknown;
+    };
+    expect(config.thinkingConfig).toEqual({ thinkingLevel: "minimal" });
+    expect(config.responseJsonSchema).toBeDefined();
+  });
+});
+
+describe("orçamento total de tempo", () => {
+  it("a soma das tentativas não passa do orçamento, mesmo com os dois travados", async () => {
+    const c = candidates(["hang"], ["hang"]);
+    const started = Date.now();
+    // Gemini: 1 s (timeout); Groq: só os ~1,2 s que sobram dos 2,2 s.
+    const error = await generateStructured(ARGS, {
+      providers: c.providers,
+      timeoutMs: 1_000,
+      budgetMs: 2_200,
+    }).catch((e: unknown) => e);
+    const elapsed = Date.now() - started;
+    expect(elapsed).toBeGreaterThanOrEqual(2_000);
+    expect(elapsed).toBeLessThan(2_700);
+    expect(c.groq.calls()).toBe(1);
+    expect(error).toBeInstanceOf(AiUnavailableError);
+    expect((error as AiUnavailableError).summary).toBe(
+      "google/gemini-teste=timeout; groq/groq-teste=timeout",
+    );
+  });
+
+  it("o Groq recebe o tempo que sobra depois do timeout do Gemini", async () => {
+    const c = candidates(["hang"], [VALID]);
+    const result = await generateStructured(ARGS, {
+      providers: c.providers,
+      timeoutMs: 50,
+      budgetMs: 1_500,
+    });
+    expect(result.provider).toBe("groq");
+  });
+
+  it("com menos de 1 s restante, não chama o próximo provedor e registra timeout", async () => {
+    const c = candidates(["hang"], [VALID]);
+    const error = await generateStructured(ARGS, {
+      providers: c.providers,
+      timeoutMs: 5_000,
+      budgetMs: 1_200,
+    }).catch((e: unknown) => e);
+    expect(c.groq.calls()).toBe(0);
+    expect((error as AiUnavailableError).summary).toBe(
+      "google/gemini-teste=timeout; groq/groq-teste=timeout",
+    );
+  });
+
+  it.each(["classify", "breakdown", "split-task", "stage-tasks", "resume-note"])(
+    "rota %s declara maxDuration = 60 e o orçamento da IA cabe com folga",
+    (route) => {
+      const source = readFileSync(
+        path.resolve("app", "api", "ai", route, "route.ts"),
+        "utf8",
+      );
+      const match = /export const maxDuration = (\d+);/.exec(source);
+      expect(match).not.toBeNull();
+      const maxDurationMs = Number(match?.[1]) * 1000;
+      expect(AI_TIMEOUT_MS).toBeLessThan(AI_TOTAL_BUDGET_MS);
+      // Pelo menos 10 s para Supabase antes e depois da IA.
+      expect(AI_TOTAL_BUDGET_MS + 10_000).toBeLessThanOrEqual(maxDurationMs);
+    },
+  );
 });
 
 describe("resolveProviders", () => {

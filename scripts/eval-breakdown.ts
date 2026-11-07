@@ -15,7 +15,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   buildEvalReport,
-  redactSecrets,
   type EvalKind,
   type EvalRow,
 } from "../lib/ai/eval-report";
@@ -32,6 +31,7 @@ import {
   generateStructured,
   resolveProviders,
 } from "../lib/ai/provider";
+import { redactSecrets } from "../lib/ai/redact";
 import { breakdownSchema, classifySchema } from "../lib/ai/schemas";
 import { todayInSaoPaulo } from "../lib/domain/dates";
 

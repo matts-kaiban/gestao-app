@@ -1,4 +1,5 @@
 // Relatório da avaliação da IA (pnpm eval:breakdown). Função pura: sem rede nem disco.
+import { redactSecrets } from "./redact";
 
 export type EvalKind = "task" | "project";
 
@@ -23,23 +24,6 @@ export type EvalReportMeta = {
   date: string;
   mock: boolean;
 };
-
-/**
- * Tira de uma mensagem de erro o que parece segredo: endereços (URLs e strings
- * de conexão), chaves conhecidas, JWTs, pares `chave=valor` e textos longos
- * sem espaço. O relatório vai para o repositório; nunca pode vazar chave.
- */
-export function redactSecrets(message: string): string {
-  return message
-    .replace(/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, "[url removida]")
-    .replace(
-      /\b(api[_-]?key|key|token|secret|password|senha|authorization|bearer)\b(\s*[=:]\s*|\s+)[^\s,;)]+/gi,
-      "$1=[removido]",
-    )
-    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, "[removido]")
-    .replace(/\b(?:AIza|gsk_|sk-|sb_)[\w-]{8,}/g, "[removido]")
-    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[removido]");
-}
 
 export function countTasks(stages: EvalStage[] | undefined): number {
   return (stages ?? []).reduce((sum, stage) => sum + stage.tasks.length, 0);

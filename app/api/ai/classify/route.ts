@@ -16,6 +16,9 @@ import { requireUser } from "@/lib/supabase/server";
 
 // Sem `runtime`/`dynamic`: com Cache Components (next.config.ts) essas opções não
 // são aceitas. O runtime padrão já é Node.js e um POST nunca é cacheado.
+// `maxDuration` é aceito: a IA tem no máximo AI_TOTAL_BUDGET_MS (50 s) somando
+// Gemini e Groq; 60 s deixam folga para o Supabase. Precisa ser número literal.
+export const maxDuration = 60;
 
 const bodySchema = z.object({ inboxItemId: z.uuid() });
 
