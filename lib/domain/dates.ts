@@ -1,10 +1,27 @@
-import { formatInTimeZone } from "date-fns-tz";
+import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 
 export const APP_TIME_ZONE = "America/Sao_Paulo";
 
 /** "Hoje" (YYYY-MM-DD) em Brasília, independente do fuso da máquina/servidor. */
 export function todayInSaoPaulo(now: Date): string {
   return formatInTimeZone(now, APP_TIME_ZONE, "yyyy-MM-dd");
+}
+
+/**
+ * O mês corrente em Brasília como intervalo `[start, end)` de instantes ISO (UTC):
+ * do dia 1 às 00:00 de Brasília até o dia 1 do mês seguinte, também 00:00.
+ */
+export function monthRangeInSaoPaulo(now: Date): { start: string; end: string } {
+  const [y, m] = todayInSaoPaulo(now).split("-").map(Number);
+  const first = (year: number, month: number) =>
+    fromZonedTime(
+      `${year}-${String(month).padStart(2, "0")}-01T00:00:00`,
+      APP_TIME_ZONE,
+    ).toISOString();
+  return {
+    start: first(y, m),
+    end: m === 12 ? first(y + 1, 1) : first(y, m + 1),
+  };
 }
 
 function parseYmd(date: string): { y: number; m: number; d: number } {

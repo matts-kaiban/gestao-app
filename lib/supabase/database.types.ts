@@ -737,6 +737,13 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      ai_usage_month: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          calls: number;
+          provider: string;
+        }[];
+      };
       build_search_query: {
         Args: { mode: string; q: string };
         Returns: unknown;
@@ -786,6 +793,7 @@ export type Database = {
         Args: { p_ai_suggestion_id?: string; p_task_id: string; p_tasks: Json };
         Returns: string[];
       };
+      storage_used_bytes: { Args: never; Returns: number };
     };
     Enums: {
       [_ in never]: never;

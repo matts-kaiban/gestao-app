@@ -36,6 +36,7 @@ export const ICON_NAMES = [
   "link",
   "list",
   "login",
+  "logout",
   "mail",
   "more_vert",
   "open_in_new",

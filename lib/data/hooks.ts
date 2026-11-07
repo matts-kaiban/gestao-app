@@ -21,7 +21,15 @@ import {
   type AttachmentRow,
 } from "./attachments";
 import { listBoardTasks } from "./board";
-import { listCategories } from "./categories";
+import {
+  createCategory,
+  deleteCategory,
+  listCategories,
+  updateCategory,
+  type CategoryInput,
+} from "./categories";
+import { searchAll } from "./search";
+import { aiUsageThisMonth, storageUsedBytes } from "./usage";
 import {
   discardInboxItem,
   listInbox,
@@ -267,6 +275,68 @@ export function useCategories() {
   });
 }
 
+export type CategoryAction =
+  | { type: "create"; input: CategoryInput }
+  | { type: "update"; id: string; patch: Partial<CategoryInput> }
+  | { type: "delete"; id: string };
+
+/** Cria, altera ou apaga categorias (apagar deixa os projetos sem categoria). */
+export function useCategoryMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: CategoryAction) => {
+      const sb = browserSupabase();
+      switch (action.type) {
+        case "create":
+          await createCategory(sb, action.input);
+          return;
+        case "update":
+          await updateCategory(sb, action.id, action.patch);
+          return;
+        case "delete":
+          await deleteCategory(sb, action.id);
+          return;
+      }
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.categories.all }),
+        // Projetos e modelos mostram a categoria; apagar zera a deles.
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.templates.all }),
+      ]),
+  });
+}
+
+/** Chamadas de IA do mês (Brasília) por provedor. */
+export function useAiUsage() {
+  return useQuery({
+    queryKey: queryKeys.usage.ai,
+    queryFn: () => aiUsageThisMonth(browserSupabase()),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Bytes usados pelos anexos no Storage. */
+export function useStorageUsed() {
+  return useQuery({
+    queryKey: queryKeys.usage.storage,
+    queryFn: () => storageUsedBytes(browserSupabase()),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Resultados da busca global; `q` já aparado (menos de 2 letras = sem consulta). */
+export function useSearch(q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.search.results(q),
+    queryFn: () => searchAll(browserSupabase(), q),
+    enabled,
+    staleTime: 10_000,
+    retry: false,
+  });
+}
+
 /** Itens novos da caixa de entrada, do mais recente ao mais antigo. */
 export function useInbox() {
   return useQuery({
@@ -503,9 +573,12 @@ export function useAttachmentMutation(taskId: string) {
       }
     },
     onSettled: () =>
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.tasks.attachments(taskId),
-      }),
+      Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.tasks.attachments(taskId),
+        }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.usage.storage }),
+      ]),
   });
 }
 

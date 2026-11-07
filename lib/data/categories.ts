@@ -6,6 +6,12 @@ export async function listCategories(sb: Sb): Promise<CategoryRow[]> {
   return must(await sb.from("categories").select("*").order("name"));
 }
 
+function cleanName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Informe o nome da categoria");
+  return trimmed;
+}
+
 export async function createCategory(
   sb: Sb,
   input: CategoryInput,
@@ -13,7 +19,7 @@ export async function createCategory(
   return must(
     await sb
       .from("categories")
-      .insert({ name: input.name, color: input.color ?? null })
+      .insert({ name: cleanName(input.name), color: input.color ?? null })
       .select()
       .single(),
   );
@@ -24,8 +30,12 @@ export async function updateCategory(
   id: string,
   patch: Partial<CategoryInput>,
 ): Promise<CategoryRow> {
+  const values = {
+    ...patch,
+    ...(patch.name !== undefined ? { name: cleanName(patch.name) } : {}),
+  };
   return must(
-    await sb.from("categories").update(patch).eq("id", id).select().single(),
+    await sb.from("categories").update(values).eq("id", id).select().single(),
   );
 }
 

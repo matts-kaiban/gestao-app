@@ -8,6 +8,7 @@ import { Fab } from "@/components/m3/fab";
 import { NavigationBar } from "@/components/m3/navigation-bar";
 import type { NavItem } from "@/components/m3/navigation-items";
 import { NavigationRail } from "@/components/m3/navigation-rail";
+import { SearchCommand } from "@/components/search/SearchCommand";
 import { queryKeys } from "@/lib/data/query-keys";
 
 export const APP_NAV_ITEMS: NavItem[] = [
@@ -52,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Suspense>
       </div>
 
+      <SearchCommand className="fixed top-4 right-4 z-20 shadow-elevation-1" />
       <Fab
         icon="add"
         label="Capturar"

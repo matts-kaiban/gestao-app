@@ -34,6 +34,19 @@ export const queryKeys = {
   templates: {
     all: ["templates"] as const,
   },
+  auth: {
+    /** Usuário logado (e-mail mostrado em Configurações). */
+    user: ["auth", "user"] as const,
+  },
+  usage: {
+    /** Uso dos limites gratuitos (Configurações). */
+    ai: ["usage", "ai"] as const,
+    storage: ["usage", "storage"] as const,
+  },
+  search: {
+    /** Resultados da busca global para o texto `q` (já aparado). */
+    results: (q: string) => ["search", q] as const,
+  },
   inbox: {
     all: ["inbox"] as const,
     /** Itens novos da caixa de entrada. */
