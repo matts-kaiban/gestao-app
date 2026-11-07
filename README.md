@@ -111,8 +111,10 @@ No repositório do app: **Actions → Backup diário → Run workflow**. Esperad
 
    ```powershell
    pg_restore --data-only --no-owner --dbname "<string do projeto novo>" `
-     -t auth.users -t auth.identities backups\AAAA-MM-DD.dump
+     -n auth -t users -t identities backups\AAAA-MM-DD.dump
    ```
+
+   No `pg_restore`, `-t` aceita só o nome da tabela (sem o schema); o schema vem de `-n`, e as duas opções se combinam (segundo a documentação do `pg_restore`). Por isso **não** use `-t auth.users`: pode não restaurar nenhuma linha, sem dar erro. **Confira** depois: `select count(*) from auth.users;` precisa bater com o número de contas que você tinha (e `auth.identities` não pode estar vazia). Sessões e *refresh tokens* não são restaurados: todos precisam entrar de novo.
 
 3. **Restaure os dados do `public`.** O gatilho `log_task_event` (em `tasks`) gravaria eventos duplicados durante a carga, e `--disable-triggers` exige superusuário (o papel `postgres` do Supabase não é). Sem superusuário, desligue o gatilho só durante a carga:
 
@@ -127,6 +129,8 @@ No repositório do app: **Actions → Backup diário → Run workflow**. Esperad
 5. Aponte as variáveis de ambiente do app (Vercel) para o projeto novo e entre de novo.
 
 **O repositório de backups cresce.** Apagar um dump antigo só o tira da última versão: o histórico do Git guarda todos os arquivos já enviados. Se o repositório ficar grande demais, recomece o histórico (no repositório `gestao-app-backups`, com os dumps que quer manter):
+
+Apague antes os dumps que não quer manter (`git rm backups\<arquivo>.dump`, ou apague os arquivos) e só então rode o `git add -A`. Se o ramo `main` tiver proteção, o `push --force` pode ser bloqueado: desligue a proteção só durante a operação.
 
 ```powershell
 git checkout --orphan limpo
