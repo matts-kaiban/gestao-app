@@ -178,9 +178,21 @@ test.describe("central do projeto", () => {
     const handle = page.getByRole("button", { name: "Mover tarefa Tarefa 2" });
     await handle.focus();
     await page.keyboard.press("Space");
-    // Sob carga, a seta chegava antes do arrastar começar e se perdia.
+    // O dnd-kit só ouve as setas depois de o arrastar começar e só solta sobre
+    // o alvo que já foi calculado e renderizado. Sob carga, a seta e o espaço
+    // chegavam antes disso e a tarefa era solta no mesmo lugar. Esperamos os
+    // avisos (região aria-live) que o próprio dnd-kit emite a cada passo.
+    const announcer = page.locator("[aria-live]").filter({
+      hasText: /tarefa/i,
+    });
     await expect(page.locator("[data-dragging]")).toHaveCount(1);
+    await expect(announcer).toContainText(
+      "tarefa Tarefa 2 sobre tarefa Tarefa 2.",
+    );
     await page.keyboard.press("ArrowUp");
+    await expect(announcer).toContainText(
+      "tarefa Tarefa 2 sobre tarefa Tarefa 1.",
+    );
     await page.keyboard.press("Space");
     await expect.poll(order).toEqual({
       "Etapa A": ["Tarefa 2", "Tarefa 1"],
