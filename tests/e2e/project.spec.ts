@@ -6,6 +6,7 @@ import {
   getProjectBundle,
 } from "@/lib/data/projects";
 import { expect, test } from "./support/authenticated";
+import { drop, moveOver, pickUp } from "./support/dnd";
 
 // A primeira visita a /projetos/[id] compila a rota no `next dev`: mais folga
 // só nas esperas logo depois de navegar.
@@ -176,24 +177,10 @@ test.describe("central do projeto", () => {
 
     // Teclado: espaço pega, seta para cima, espaço solta.
     const handle = page.getByRole("button", { name: "Mover tarefa Tarefa 2" });
-    await handle.focus();
-    await page.keyboard.press("Space");
-    // O dnd-kit só ouve as setas depois de o arrastar começar e só solta sobre
-    // o alvo que já foi calculado e renderizado. Sob carga, a seta e o espaço
-    // chegavam antes disso e a tarefa era solta no mesmo lugar. Esperamos os
-    // avisos (região aria-live) que o próprio dnd-kit emite a cada passo.
-    const announcer = page.locator("[aria-live]").filter({
-      hasText: /tarefa/i,
-    });
-    await expect(page.locator("[data-dragging]")).toHaveCount(1);
-    await expect(announcer).toContainText(
-      "tarefa Tarefa 2 sobre tarefa Tarefa 2.",
-    );
-    await page.keyboard.press("ArrowUp");
-    await expect(announcer).toContainText(
-      "tarefa Tarefa 2 sobre tarefa Tarefa 1.",
-    );
-    await page.keyboard.press("Space");
+    // Os avisos do dnd-kit (support/dnd.ts) dizem quando apertar a seta e soltar.
+    await pickUp(page, handle, "Tarefa 2");
+    await moveOver(page, "ArrowUp", "Tarefa 1");
+    await drop(page);
     await expect.poll(order).toEqual({
       "Etapa A": ["Tarefa 2", "Tarefa 1"],
       "Etapa B": ["Tarefa 3"],

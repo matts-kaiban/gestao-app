@@ -8,6 +8,7 @@ import {
   updateProject,
 } from "@/lib/data/projects";
 import { expect, test } from "./support/authenticated";
+import { drop, moveOver, pickUp } from "./support/dnd";
 
 // A primeira visita compila a rota no `next dev`: folga só na espera após navegar.
 const NAVIGATION_TIMEOUT = 20_000;
@@ -96,27 +97,31 @@ test.describe("kanban", () => {
     });
 
     // Teclado: espaço pega, setas mudam de coluna (o card segue a seta), espaço solta.
-    const moveByKeyboard = async (arrow: string, ...path: string[]) => {
-      await card(page, "Única").focus();
-      await page.keyboard.press("Space");
-      await expect(page.locator("[data-dragging]")).toHaveCount(1);
+    // Os avisos do dnd-kit (support/dnd.ts) dizem quando soltar; depois confere
+    // que o card já aparece na coluna.
+    const moveByKeyboard = async (
+      arrow: "ArrowRight" | "ArrowLeft",
+      ...path: string[]
+    ) => {
+      await pickUp(page, card(page, "Única"));
       for (const name of path) {
-        await page.keyboard.press(arrow);
+        // No kanban o card troca de coluna e o aviso continua "sobre ele
+        // mesmo"; o sinal é o card aparecer na coluna e parar de se mexer.
+        await moveOver(page, arrow);
         await expect(column(page, name).getByText("Única")).toBeVisible();
       }
-      await page.keyboard.press("Space");
-      await expect(page.locator("[data-dragging]")).toHaveCount(0);
+      await drop(page);
     };
 
     await moveByKeyboard("ArrowRight", "Fazendo");
-    await expect.poll(state).toEqual(["doing:-"]);
+    await expect.poll(state, { timeout: 15_000 }).toEqual(["doing:-"]);
 
     await moveByKeyboard("ArrowRight", "Feito");
-    await expect.poll(state).toEqual(["done:c"]);
+    await expect.poll(state, { timeout: 15_000 }).toEqual(["done:c"]);
 
     // Voltando para A fazer, completed_at é limpo.
     await moveByKeyboard("ArrowLeft", "Fazendo", "A fazer");
-    await expect.poll(state).toEqual(["todo:-"]);
+    await expect.poll(state, { timeout: 15_000 }).toEqual(["todo:-"]);
   });
 
   test("filtra o kanban do projeto por etapa e mostra selo, etiquetas e só tarefas finitas", async ({

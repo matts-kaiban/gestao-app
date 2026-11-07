@@ -127,7 +127,11 @@ test.describe("IA no meio do projeto (IA9)", () => {
       .getByRole("checkbox", { name: "Incluir Entrega e handoff" })
       .click();
     await dialog.getByRole("button", { name: "Adicionar 2 tarefas" }).click();
-    await expect(page.getByText("2 tarefas adicionadas.")).toBeVisible();
+    // O toast só aparece depois da gravação no banco, que sob carga passa dos
+    // 5 s padrão (e o toast some em ~4 s depois de aparecer).
+    await expect(page.getByText("2 tarefas adicionadas.")).toBeVisible({
+      timeout: NAVIGATION_TIMEOUT,
+    });
 
     const stage = page.getByRole("region", { name: "Lançamento" });
     await expect(
