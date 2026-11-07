@@ -39,6 +39,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# avaliação da IA com fixtures (não é avaliação real)
+docs/eval/*-mock.md
+
 # vercel
 .vercel
 

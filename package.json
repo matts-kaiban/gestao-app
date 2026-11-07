@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "theme": "tsx scripts/generate-theme.ts",
-    "icons": "tsx scripts/generate-icons.ts"
+    "icons": "tsx scripts/generate-icons.ts",
+    "eval:breakdown": "tsx --conditions react-server scripts/eval-breakdown.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.112",

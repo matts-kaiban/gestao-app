@@ -1,0 +1,62 @@
+[
+  {
+    "id": "site",
+    "text": "Fazer o site novo da loja da minha prima: ela vende doces artesanais e hoje só tem Instagram. Quero catálogo, página de contato e botão para pedir pelo WhatsApp.",
+    "expected": "project",
+    "note": "Projeto claro: design, conteúdo, desenvolvimento e publicação."
+  },
+  {
+    "id": "estudo",
+    "text": "Estudar para a prova de certificação AZ-204 da Microsoft até o fim de janeiro, uns 5 dias por semana depois do trabalho.",
+    "expected": "project",
+    "note": "Projeto de estudo com prazo: módulos, prática e simulados."
+  },
+  {
+    "id": "evento",
+    "text": "Organizar o churrasco de aniversário de 40 anos do meu pai em dezembro, umas 60 pessoas, no salão do condomínio.",
+    "expected": "project",
+    "note": "Evento com várias frentes: lista de convidados, comida, local, música."
+  },
+  {
+    "id": "carreira",
+    "text": "Quero migrar de analista de suporte para desenvolvedor front-end em uns 12 meses: estudar, montar portfólio e começar a me candidatar.",
+    "expected": "project",
+    "note": "Transição de carreira: longo prazo, etapas de estudo, portfólio e candidaturas."
+  },
+  {
+    "id": "tcc",
+    "text": "Escrever meu TCC de Administração sobre gestão de estoque em pequenas empresas. A entrega é em junho e ainda não escolhi o orientador.",
+    "expected": "project",
+    "note": "TCC: tema, orientador, referencial, pesquisa, escrita, revisão e banca."
+  },
+  {
+    "id": "mudanca",
+    "text": "Mudança de apartamento no fim do próximo mês: contratar frete, empacotar tudo, trocar endereço nos serviços e entregar o apartamento atual.",
+    "expected": "project",
+    "note": "Mudança de casa: várias frentes com prazo."
+  },
+  {
+    "id": "curso",
+    "text": "Criar um curso online de Excel para iniciantes e vender na Hotmart: roteiro, gravar as aulas, editar os vídeos e montar a página de vendas.",
+    "expected": "project",
+    "note": "Curso online: roteiro, produção, edição, plataforma e lançamento."
+  },
+  {
+    "id": "relatorio",
+    "text": "Mandar o relatório semanal de vendas para a Carla até sexta de manhã",
+    "expected": "task",
+    "note": "Tarefa simples, uma sessão de trabalho."
+  },
+  {
+    "id": "ata",
+    "text": "Escrever a ata da reunião de alinhamento de ontem e enviar para os participantes",
+    "expected": "task",
+    "note": "Tarefa simples, uma sessão de trabalho."
+  },
+  {
+    "id": "ambigua",
+    "text": "Organizar minha vida financeira",
+    "expected": "project",
+    "note": "Ambígua de propósito: aceita-se project (ou task com perguntas); o que importa é não virar tarefa vaga."
+  }
+]
