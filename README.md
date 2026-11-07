@@ -178,7 +178,7 @@ Passo a passo para colocar o app no ar, sem custo e sem cartão. Faça na ordem.
 
 ### 3. Variáveis de ambiente
 
-Cadastre cada uma em **Settings → Environment Variables** do projeto na Vercel, marcando **Production** (e **Preview**, se for usar). Os valores do Supabase estão em Supabase → **Project Settings → API**; as chaves de IA, nos sites indicados no `.env.example`.
+Cadastre cada uma em **Settings → Environment Variables** do projeto na Vercel, marcando **somente Production**. **Atenção:** se marcar também **Preview** com os valores do Supabase de produção, cada deploy de teste (cada branch ou pull request) passa a **gravar no banco de produção**; por isso deixe Preview desmarcado (ou use um projeto Supabase separado para ele). Os valores do Supabase estão em Supabase → **Project Settings → API**; as chaves de IA, nos sites indicados no `.env.example`.
 
 | Variável                        | Onde fica            | Observação                                                                                                            |
 | ------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------- |

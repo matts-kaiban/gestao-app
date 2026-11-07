@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   buildEvalReport,
+  redactSecrets,
   type EvalKind,
   type EvalRow,
 } from "../lib/ai/eval-report";
@@ -51,9 +52,25 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Mensagem do erro sem chaves nem endereços (vai para o console e o relatório). */
 function describeError(error: unknown): string {
-  if (error instanceof AiUnavailableError) return error.summary;
-  return error instanceof Error ? error.message : String(error);
+  const raw =
+    error instanceof AiUnavailableError
+      ? error.summary
+      : error instanceof Error
+        ? error.message
+        : String(error);
+  let text = redactSecrets(raw);
+  // Também o valor exato de qualquer variável que pareça segredo.
+  for (const [name, value] of Object.entries(process.env)) {
+    if (
+      value &&
+      value.length >= 8 &&
+      /KEY|TOKEN|SECRET|PASSWORD|URL/.test(name)
+    )
+      text = text.split(value).join("[removido]");
+  }
+  return text;
 }
 
 async function evaluate(idea: Idea, today: string): Promise<EvalRow> {
@@ -151,6 +168,13 @@ async function main() {
   const file = path.join(dir, `${today}${mock ? "-mock" : ""}.md`);
   writeFileSync(file, buildEvalReport(rows, { date: today, mock }), "utf8");
   console.log(`Relatório: ${path.relative(root, file)}`);
+
+  if (rows.length > 0 && rows.every((row) => row.errors.length > 0)) {
+    console.error(
+      "ATENÇÃO: todas as ideias deram erro. O relatório foi gravado, mas não avalia nada (verifique chaves, modelos e limites da IA).",
+    );
+    process.exit(1);
+  }
 }
 
 main().catch((error) => {
