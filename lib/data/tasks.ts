@@ -196,10 +196,12 @@ export type TaskDraft = { title: string; weight: Weight };
 
 /**
  * Troca a tarefa pelas partes dela (IA9) numa única transação (função
- * `split_task`, migração 0008): as partes entram na mesma etapa e na posição
- * da original, com `origin = 'ai'`, e a original é apagada (eventos `created`
- * + `deleted`). Se algo falhar, a original continua. Os arquivos anexados à
- * original saem do Storage depois. Devolve os ids novos, na ordem.
+ * `split_task`, migrações 0008/0009): as partes entram na mesma etapa e na
+ * posição da original, com `origin = 'ai'`, e a original é apagada (eventos
+ * `created` + `deleted`). A PRIMEIRA parte fica com a descrição, a data,
+ * "aguardando", as etiquetas e os anexos da original; os arquivos continuam no
+ * Storage, no mesmo caminho. Se algo falhar, nada muda. Devolve os ids novos,
+ * na ordem.
  */
 export async function splitTask(
   sb: Sb,
@@ -207,26 +209,23 @@ export async function splitTask(
   tasks: TaskDraft[],
   aiSuggestionId?: string | null,
 ): Promise<string[]> {
-  let projectId: string | null = null;
-  let ids: string[] = [];
-  await deleteWithAttachmentFiles(sb, { taskId }, async () => {
-    projectId = await sb
-      .from("tasks")
-      .select("project_id")
-      .eq("id", taskId)
-      .maybeSingle()
-      .then(
-        (r) => r.data?.project_id ?? null,
-        () => null,
-      );
-    ids = must(
-      await sb.rpc("split_task", {
-        p_task_id: taskId,
-        p_tasks: tasks.map((t) => ({ title: t.title, weight: t.weight })),
-        ...(aiSuggestionId ? { p_ai_suggestion_id: aiSuggestionId } : {}),
-      }),
+  const ids = must(
+    await sb.rpc("split_task", {
+      p_task_id: taskId,
+      p_tasks: tasks.map((t) => ({ title: t.title, weight: t.weight })),
+      ...(aiSuggestionId ? { p_ai_suggestion_id: aiSuggestionId } : {}),
+    }),
+  );
+  // As partes estão no mesmo projeto da original: a 1ª diz qual é.
+  const projectId = await sb
+    .from("tasks")
+    .select("project_id")
+    .eq("id", ids[0])
+    .maybeSingle()
+    .then(
+      (r) => r.data?.project_id ?? null,
+      () => null,
     );
-  });
   touchSessionQuietly(sb, projectId);
   return ids;
 }

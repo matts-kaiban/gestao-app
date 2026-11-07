@@ -50,6 +50,9 @@ test.describe("IA no meio do projeto (IA9)", () => {
     await page.getByRole("menuitem", { name: "Dividir com IA" }).click();
 
     const dialog = page.getByRole("dialog", { name: "Dividir com IA" });
+    await expect(dialog).toContainText(
+      "A primeira parte fica com a descrição, a data, as etiquetas e os anexos da tarefa original.",
+    );
     const list = dialog.getByRole("list", { name: "Tarefas sugeridas" });
     await expect(list.getByRole("checkbox")).toHaveCount(4, {
       timeout: NAVIGATION_TIMEOUT,

@@ -60,7 +60,8 @@ function SplitTaskBody({
         <DialogTitle>Dividir com IA</DialogTitle>
         <DialogDescription>
           Partes menores para “{task.title}”. Ao confirmar, elas substituem a
-          tarefa, no mesmo lugar.
+          tarefa, no mesmo lugar. A primeira parte fica com a descrição, a data,
+          as etiquetas e os anexos da tarefa original.
         </DialogDescription>
       </DialogHeader>
       <TaskListReview

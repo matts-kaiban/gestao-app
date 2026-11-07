@@ -28,7 +28,19 @@ import {
   createProjectFromStructure,
   getProjectBundle,
 } from "@/lib/data/projects";
-import { addTasksToStage, createTask, splitTask } from "@/lib/data/tasks";
+import {
+  addLinkAttachment,
+  listAttachments,
+  uploadAttachment,
+} from "@/lib/data/attachments";
+import { setTaskTags, upsertTag } from "@/lib/data/tags";
+import {
+  addTasksToStage,
+  createTask,
+  getTaskDetail,
+  splitTask,
+  updateTask,
+} from "@/lib/data/tasks";
 import { requireUser } from "@/lib/supabase/server";
 import {
   createTestUser,
@@ -227,6 +239,24 @@ describe.skipIf(!hasTestEnv)("IA no meio do projeto (IA9)", () => {
         const response = await splitPOST(post("split-task", body));
         expect(response.status).toBe(400);
       }
+    });
+
+    it("tarefa avulsa (sem projeto, logo sem etapa) responde 400 e não chama a IA", async () => {
+      vi.stubEnv("AI_MOCK", "1");
+      const loose = await createTask(client, { title: "Avulsa grande" });
+      const response = await splitPOST(
+        post("split-task", { taskId: loose.id }),
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: "Só dá para dividir tarefas de um projeto.",
+      });
+      const { count } = await client
+        .from("ai_suggestions")
+        .select("id", { count: "exact", head: true })
+        .eq("kind", "split-task")
+        .contains("input_json", { task: { title: "Avulsa grande" } });
+      expect(count).toBe(0);
     });
 
     it("com a IA indisponível responde 503 e loga uma linha sem o texto", async () => {
@@ -429,31 +459,170 @@ describe.skipIf(!hasTestEnv)("IA no meio do projeto (IA9)", () => {
         expect((e.to_json as { origin?: string }).origin).toBe("ai");
     });
 
-    it("se a criação falhar, a tarefa original continua", async () => {
+    it("se a criação falhar, a tarefa original continua e a vizinha não anda", async () => {
       const id = await createProjectFromStructure(
         client,
         {
           name: "Split que falha",
-          stages: [{ name: "Etapa", tasks: [{ title: "Fica", weight: 2 }] }],
+          stages: [
+            {
+              name: "Etapa",
+              tasks: [
+                { title: "Fica", weight: 2 },
+                { title: "Vizinha", weight: 1 },
+              ],
+            },
+          ],
         },
         "user",
       );
       const original = await taskByTitle(id, "Fica");
-      await expect(
-        splitTask(client, original.id, [
-          { title: "Válida", weight: 1 },
-          { title: "   ", weight: 1 },
-        ]),
-      ).rejects.toBeTruthy();
-      await expect(
-        splitTask(client, original.id, [
-          { title: "Peso inválido", weight: 7 as 1 },
-        ]),
-      ).rejects.toBeTruthy();
-      await expect(splitTask(client, original.id, [])).rejects.toBeTruthy();
+      const positions = async () =>
+        Object.fromEntries(
+          (await bundle(id)).tasks.map((t) => [t.title, t.position]),
+        );
+      expect(await positions()).toEqual({ Fica: 0, Vizinha: 1 });
 
-      const { tasks } = await bundle(id);
-      expect(tasks.map((t) => t.title)).toEqual(["Fica"]);
+      const failures: Parameters<typeof splitTask>[2][] = [
+        // A falha vem depois do deslocamento da vizinha: o rollback desfaz.
+        [
+          { title: "Válida", weight: 1 },
+          { title: "Outra válida", weight: 1 },
+          { title: "   ", weight: 1 },
+        ],
+        [
+          { title: "Válida", weight: 1 },
+          { title: "Peso inválido", weight: 7 as 1 },
+        ],
+        [
+          { title: "Válida", weight: 1 },
+          { title: "x".repeat(301), weight: 1 },
+        ],
+        [],
+        Array.from({ length: 51 }, (_, i) => ({
+          title: `Parte ${i}`,
+          weight: 1 as const,
+        })),
+      ];
+      for (const parts of failures)
+        await expect(
+          splitTask(client, original.id, parts),
+        ).rejects.toBeTruthy();
+
+      expect(await positions()).toEqual({ Fica: 0, Vizinha: 1 });
+    });
+
+    it("split_task recusa tarefa recorrente ou concluída", async () => {
+      const id = await createProjectFromStructure(
+        client,
+        {
+          name: "Split recusado",
+          stages: [
+            { name: "Etapa", tasks: [{ title: "Concluída", weight: 2 }] },
+          ],
+        },
+        "user",
+      );
+      const { stages, tasks } = await bundle(id);
+      must(
+        await client
+          .from("tasks")
+          .update({ status: "done" })
+          .eq("id", tasks[0].id)
+          .select("id"),
+      );
+      const recurring = await createTask(client, {
+        title: "Todo dia",
+        projectId: id,
+        stageId: stages[0].id,
+        recurrence: { type: "daily" },
+      });
+      for (const taskId of [tasks[0].id, recurring.id]) {
+        const { error } = await client.rpc("split_task", {
+          p_task_id: taskId,
+          p_tasks: [{ title: "Parte", weight: 1 }],
+        });
+        expect(error?.code).toBe("22023");
+      }
+      expect((await bundle(id)).tasks.map((t) => t.title).sort()).toEqual([
+        "Concluída",
+        "Todo dia",
+      ]);
+    });
+
+    it("a primeira parte fica com a descrição, a data, as etiquetas e os anexos da original", async () => {
+      const id = await createProjectFromStructure(
+        client,
+        {
+          name: "Split preserva",
+          stages: [
+            { name: "Etapa", tasks: [{ title: "Com tudo", weight: 3 }] },
+          ],
+        },
+        "user",
+      );
+      const original = await taskByTitle(id, "Com tudo");
+      const description = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Usar o layout aprovado" }],
+          },
+        ],
+      };
+      await updateTask(client, original.id, {
+        descriptionJson: description,
+        descriptionText: "Usar o layout aprovado",
+        dueDate: "2026-12-10",
+        waitingOn: "Cliente",
+      });
+      const tag = await upsertTag(client, { name: "Urgente", color: "error" });
+      await setTaskTags(client, original.id, [tag.id]);
+      const file = await uploadAttachment(
+        client,
+        original.id,
+        new File(["y".repeat(1024)], "nota.txt", { type: "text/plain" }),
+      );
+      const link = await addLinkAttachment(client, original.id, {
+        url: "https://example.com/briefing",
+      });
+
+      const [first, second] = await splitTask(client, original.id, [
+        { title: "Parte 1", weight: 1 },
+        { title: "Parte 2", weight: 2 },
+      ]);
+
+      const detail = await getTaskDetail(client, first);
+      expect(detail).toMatchObject({
+        title: "Parte 1",
+        descriptionText: "Usar o layout aprovado",
+        descriptionJson: description,
+        dueDate: "2026-12-10",
+        waitingOn: "Cliente",
+        tagIds: [tag.id],
+      });
+      const rest = await getTaskDetail(client, second);
+      expect(rest).toMatchObject({
+        descriptionText: null,
+        dueDate: null,
+        waitingOn: null,
+        tagIds: [],
+      });
+
+      const attachments = await listAttachments(client, first);
+      expect(attachments.map((a) => a.id).sort()).toEqual(
+        [file.id, link.id].sort(),
+      );
+      expect(await listAttachments(client, second)).toEqual([]);
+      // O arquivo continua no bucket, no mesmo caminho, e abre.
+      const moved = attachments.find((a) => a.id === file.id)!;
+      expect(moved.storage_path_or_url).toBe(file.storage_path_or_url);
+      const { data: blob, error } = await client.storage
+        .from("attachments")
+        .download(moved.storage_path_or_url);
+      if (error) throw error;
+      expect(blob.size).toBe(1024);
     });
 
     it("não divide tarefa de outra pessoa", async () => {
