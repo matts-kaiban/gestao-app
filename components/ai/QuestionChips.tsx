@@ -1,12 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Chip } from "@/components/m3/chip";
-import { Button } from "@/components/ui/button";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { MAX_ANSWER_LENGTH } from "@/lib/ai/prompts/breakdown";
 import type { ClassifyResult } from "@/lib/ai/schemas";
+import { cn } from "@/lib/utils";
 
 export type Question = ClassifyResult["questions"][number];
 
@@ -16,6 +15,7 @@ type QuestionChipsProps = {
   /** Pergunta (texto) → resposta; só as respondidas. */
   onSubmit: (answers: Record<string, string>) => void;
   onSkip: () => void;
+  extraAction?: ReactNode;
 };
 
 /**
@@ -27,6 +27,7 @@ export function QuestionChips({
   pending = false,
   onSubmit,
   onSkip,
+  extraAction,
 }: QuestionChipsProps) {
   const [chosen, setChosen] = useState<Record<string, string>>({});
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -52,15 +53,15 @@ export function QuestionChips({
           aria-label={`Pergunta: ${q.text}`}
           className="flex flex-col gap-2"
         >
-          <p className="text-body-m">{q.text}</p>
+          <p className="text-xs font-semibold text-[#191c18]">{q.text}</p>
           <div className="flex flex-wrap gap-2">
             {q.options.map((option) => {
               const selected = !typed[q.id]?.trim() && chosen[q.id] === option;
               return (
-                <Chip
+                <button
                   key={option}
-                  variant="filter"
-                  selected={selected}
+                  type="button"
+                  aria-pressed={selected}
                   disabled={pending}
                   onClick={() => {
                     setChosen((c) => ({
@@ -69,9 +70,18 @@ export function QuestionChips({
                     }));
                     setTyped((t) => ({ ...t, [q.id]: "" }));
                   }}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                    selected
+                      ? "bg-[#191c18] text-white shadow-2xs"
+                      : "bg-white text-[#191c18] shadow-2xs hover:bg-white/80",
+                  )}
                 >
-                  {option}
-                </Chip>
+                  {selected && (
+                    <Icon name="check" size={20} className="text-white" />
+                  )}
+                  <span>{option}</span>
+                </button>
               );
             })}
           </div>
@@ -84,18 +94,29 @@ export function QuestionChips({
             onChange={(e) =>
               setTyped((t) => ({ ...t, [q.id]: e.target.value }))
             }
-            className="h-10 max-w-sm px-3 text-body-m"
+            className="h-10 max-w-md rounded-[12px] border-black/5 bg-white px-3.5 text-xs text-[#191c18] placeholder:text-[#777b74]"
           />
         </div>
       ))}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={pending} onClick={() => onSubmit(answers())}>
-          <Icon name="auto_awesome" size={20} />
-          Gerar etapas
-        </Button>
-        <Button variant="text" disabled={pending} onClick={onSkip}>
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => onSubmit(answers())}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#191c18] px-4.5 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-black transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <Icon name="auto_awesome" size={20} className="text-white" />
+          <span>Gerar etapas</span>
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onSkip}
+          className="rounded-full px-3 py-2 text-xs font-medium text-[#191c18] hover:bg-black/5 transition-colors cursor-pointer disabled:opacity-50"
+        >
           Pular
-        </Button>
+        </button>
+        {extraAction}
       </div>
     </div>
   );

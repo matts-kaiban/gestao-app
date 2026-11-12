@@ -40,6 +40,7 @@ export type ProjectInput = {
   categoryId?: string | null;
   deadline?: string | null;
   color?: string | null;
+  icon?: string | null;
   /** true = o projeto nasce fora da IA ("Não enviar para a IA", TRD 5.4). */
   aiDisabled?: boolean;
 };
@@ -172,6 +173,7 @@ export async function createProject(
         category_id: input.categoryId ?? null,
         deadline: input.deadline ?? null,
         color: input.color ?? null,
+        ...(input.icon ? { icon: input.icon } : {}),
         ...(input.aiDisabled ? { ai_disabled: true } : {}),
       })
       .select("id")
@@ -184,6 +186,7 @@ export type ProjectPatch = {
   name?: string;
   categoryId?: string | null;
   deadline?: string | null;
+  icon?: string | null;
   /** `done` grava `completed_at` agora; `active`/`paused` limpam; `archived` mantém. */
   status?: ProjectStatus;
   /** true = o projeto nunca vai para a IA, nem como referência (TRD 5.4). */
@@ -199,6 +202,7 @@ export async function updateProject(
   if (patch.name !== undefined) update.name = patch.name;
   if (patch.categoryId !== undefined) update.category_id = patch.categoryId;
   if (patch.deadline !== undefined) update.deadline = patch.deadline;
+  if (patch.icon !== undefined) update.icon = patch.icon;
   if (patch.aiDisabled !== undefined) update.ai_disabled = patch.aiDisabled;
   if (patch.status !== undefined) {
     update.status = patch.status;

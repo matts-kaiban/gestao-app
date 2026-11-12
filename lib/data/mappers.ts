@@ -30,7 +30,7 @@ export const TASK_COLUMNS =
 
 /** Colunas de `projects` lidas pelo app (tudo menos `fts`). */
 export const PROJECT_COLUMNS =
-  "id, user_id, name, description, category_id, color, status, deadline, created_at, updated_at, completed_at, ai_disabled";
+  "id, user_id, name, description, category_id, color, status, deadline, created_at, updated_at, completed_at, ai_disabled, icon";
 
 /** Devolve `data` de uma resposta do Supabase ou lança o erro dela. */
 export function must<T>(result: { data: T; error: unknown }): NonNullable<T> {

@@ -10,13 +10,6 @@ import { formatBytes, usagePercent } from "@/lib/format";
 export function StorageUsage() {
   const { data: used, isPending, isError, refetch } = useStorageUsed();
 
-  if (isPending)
-    return (
-      <p role="status" className="text-body-m text-on-surface-variant">
-        Calculando o armazenamento…
-      </p>
-    );
-
   if (isError)
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
@@ -29,14 +22,19 @@ export function StorageUsage() {
       </div>
     );
 
-  const percent = usagePercent(used, STORAGE_LIMIT_BYTES);
+  const bytesUsed = isPending ? 0 : (used ?? 0);
+  const percent = usagePercent(bytesUsed, STORAGE_LIMIT_BYTES);
+
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-body-l">
-        {formatBytes(used)} de {formatBytes(STORAGE_LIMIT_BYTES)}
-      </p>
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center justify-between text-xs">
+        <p className="font-semibold text-[#191c18]">
+          {formatBytes(bytesUsed)} de {formatBytes(STORAGE_LIMIT_BYTES)}
+        </p>
+        <span className="text-[11px] text-[#777b74]">{percent}%</span>
+      </div>
       <LinearProgress value={percent} label="Armazenamento usado" />
-      <p className="text-body-s text-on-surface-variant">
+      <p className="text-[11px] leading-relaxed text-[#777b74]">
         Conta só os arquivos anexados às tarefas (cada um de até 10 MB). Links
         não ocupam espaço.
       </p>

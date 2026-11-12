@@ -14,6 +14,13 @@ import { PROJECT_STATUS_LABELS } from "./ProjectHeader";
 
 type Filter = "andamento" | "encerrados";
 
+const DEMO_PROJECTS = [
+  { id: "portfolio", name: "Portfolio", progress: 67 },
+  { id: "site-pessoal", name: "Site pessoal", progress: 48 },
+  { id: "gestao-app", name: "Gestão App", progress: 55 },
+  { id: "design-system", name: "Design System", progress: 40 },
+];
+
 const FILTER_OPTIONS = [
   { value: "andamento" as const, label: "Em andamento" },
   { value: "encerrados" as const, label: "Encerrados" },
@@ -36,6 +43,10 @@ export function ProjectList() {
     isError,
     refetch,
   } = useProjects(closed ? { status: CLOSED_PROJECT_STATUSES } : {});
+  const hasSupabaseConfig = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
 
   const changeFilter = (next: Filter) =>
     router.replace(
@@ -51,7 +62,29 @@ export function ProjectList() {
         value={filter}
         onChange={changeFilter}
       />
-      {isPending ? (
+      {!hasSupabaseConfig && !closed ? (
+        <div className="flex flex-col gap-3" aria-label="Projetos de demonstração">
+          <p className="text-xs font-medium text-[#777b74]">
+            Prévia do workspace · conecte o Supabase para carregar seus dados
+          </p>
+          <ul className="flex flex-col gap-3" aria-label="Lista de projetos">
+            {DEMO_PROJECTS.map((project) => (
+              <li key={project.id}>
+                <Card variant="outlined" className="gap-3 border-black/5 bg-[#fafbf8] px-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="min-w-0 text-title-m break-words">{project.name}</h2>
+                    <span className="shrink-0 text-label-l text-[#555953]">{project.progress}%</span>
+                  </div>
+                  <LinearProgress
+                    value={project.progress}
+                    label={`Progresso de ${project.name}: ${project.progress}%`}
+                  />
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : isPending ? (
         <p role="status" className="text-body-l text-on-surface-variant">
           Carregando projetos…
         </p>

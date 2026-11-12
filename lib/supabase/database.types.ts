@@ -150,6 +150,7 @@ export type Database = {
           result_type: string | null;
           source: string;
           status: string;
+          suggested_type: string | null;
           text: string;
           user_id: string;
         };
@@ -163,6 +164,7 @@ export type Database = {
           result_type?: string | null;
           source?: string;
           status?: string;
+          suggested_type?: string | null;
           text: string;
           user_id?: string;
         };
@@ -175,6 +177,7 @@ export type Database = {
           result_type?: string | null;
           source?: string;
           status?: string;
+          suggested_type?: string | null;
           text?: string;
           user_id?: string;
         };
@@ -207,6 +210,81 @@ export type Database = {
           },
           {
             foreignKeyName: "next_task_overrides_task_id_fkey";
+            columns: ["task_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      notifications: {
+        Row: {
+          body: string | null;
+          created_at: string;
+          dedupe_key: string | null;
+          id: string;
+          inbox_item_id: string | null;
+          project_id: string | null;
+          read_at: string | null;
+          stage_id: string | null;
+          task_id: string | null;
+          title: string;
+          type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string | null;
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          inbox_item_id?: string | null;
+          project_id?: string | null;
+          read_at?: string | null;
+          stage_id?: string | null;
+          task_id?: string | null;
+          title: string;
+          type: string;
+          user_id?: string;
+        };
+        Update: {
+          body?: string | null;
+          created_at?: string;
+          dedupe_key?: string | null;
+          id?: string;
+          inbox_item_id?: string | null;
+          project_id?: string | null;
+          read_at?: string | null;
+          stage_id?: string | null;
+          task_id?: string | null;
+          title?: string;
+          type?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notifications_inbox_item_id_fkey";
+            columns: ["inbox_item_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "inbox_items";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey";
+            columns: ["project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "notifications_stage_id_fkey";
+            columns: ["stage_id", "project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "stages";
+            referencedColumns: ["id", "project_id", "user_id"];
+          },
+          {
+            foreignKeyName: "notifications_task_id_fkey";
             columns: ["task_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "tasks";
@@ -260,6 +338,7 @@ export type Database = {
           deadline: string | null;
           description: string | null;
           fts: unknown;
+          icon: string | null;
           id: string;
           name: string;
           status: string;
@@ -276,6 +355,7 @@ export type Database = {
           deadline?: string | null;
           description?: string | null;
           fts?: never;
+          icon?: string | null;
           id?: string;
           name: string;
           status?: string;
@@ -291,6 +371,7 @@ export type Database = {
           deadline?: string | null;
           description?: string | null;
           fts?: never;
+          icon?: string | null;
           id?: string;
           name?: string;
           status?: string;
@@ -385,6 +466,7 @@ export type Database = {
           est_start: string | null;
           est_weeks: number | null;
           id: string;
+          kind: string;
           name: string;
           position: number;
           project_id: string;
@@ -396,6 +478,7 @@ export type Database = {
           est_start?: string | null;
           est_weeks?: number | null;
           id?: string;
+          kind?: string;
           name: string;
           position?: number;
           project_id: string;
@@ -406,6 +489,7 @@ export type Database = {
           est_start?: string | null;
           est_weeks?: number | null;
           id?: string;
+          kind?: string;
           name?: string;
           position?: number;
           project_id?: string;
@@ -696,6 +780,49 @@ export type Database = {
           },
         ];
       };
+      weekly_focus: {
+        Row: {
+          created_at: string;
+          project_id: string;
+          stage_id: string | null;
+          updated_at: string;
+          user_id: string;
+          week_start: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          project_id: string;
+          stage_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          week_start: string;
+        };
+        Update: {
+          created_at?: string;
+          project_id?: string;
+          stage_id?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          week_start?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "weekly_focus_project_id_fkey";
+            columns: ["project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id", "user_id"];
+          },
+          {
+            foreignKeyName: "weekly_focus_stage_id_fkey";
+            columns: ["stage_id", "project_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "stages";
+            referencedColumns: ["id", "project_id", "user_id"];
+          },
+        ];
+      };
       work_sessions: {
         Row: {
           ended_at: string | null;
@@ -776,6 +903,7 @@ export type Database = {
           deadline: string | null;
           description: string | null;
           fts: unknown;
+          icon: string | null;
           id: string;
           name: string;
           status: string;

@@ -82,6 +82,11 @@ export async function POST(request: Request): Promise<Response> {
       inboxItemId: item.id,
     });
 
+    await supabase
+      .from("inbox_items")
+      .update({ suggested_type: result.kind })
+      .eq("id", item.id);
+
     return Response.json({ suggestionId, result });
   } catch (e) {
     if (e instanceof Response) return e;

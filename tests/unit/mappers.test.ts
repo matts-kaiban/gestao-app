@@ -111,6 +111,7 @@ describe("toDomainStage", () => {
       est_weeks: 1.5,
       est_start: null,
       est_end: null,
+      kind: "stage",
     };
     expect(toDomainStage(row)).toEqual({
       id: "s1",

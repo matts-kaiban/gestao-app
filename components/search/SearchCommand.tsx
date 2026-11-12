@@ -190,7 +190,13 @@ function SearchPanel({ onSelect }: { onSelect: (result: SearchResult) => void })
  * em qualquer tela. Projeto abre a central, tarefa abre o detalhe e ideia da
  * caixa abre o processamento.
  */
-export function SearchCommand({ className }: { className?: string }) {
+export function SearchCommand({
+  className,
+  trigger,
+}: {
+  className?: string;
+  trigger?: React.ReactNode;
+}) {
   const router = useRouter();
   const openTask = useOpenTaskDetail();
   const [open, setOpen] = useState(false);
@@ -217,17 +223,35 @@ export function SearchCommand({ className }: { className?: string }) {
 
   return (
     <>
-      <Button
-        variant="tonal"
-        size="icon"
-        aria-label="Buscar"
-        title="Buscar (Ctrl+K)"
-        aria-keyshortcuts="Control+K Meta+K"
-        onClick={() => setOpen(true)}
-        className={className}
-      >
-        <Icon name="search" />
-      </Button>
+      {trigger ? (
+        <div
+          role="button"
+          tabIndex={0}
+          aria-label="Buscar (Ctrl+K)"
+          onClick={() => setOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setOpen(true);
+            }
+          }}
+          className={className}
+        >
+          {trigger}
+        </div>
+      ) : (
+        <Button
+          variant="tonal"
+          size="icon"
+          aria-label="Buscar"
+          title="Buscar (Ctrl+K)"
+          aria-keyshortcuts="Control+K Meta+K"
+          onClick={() => setOpen(true)}
+          className={className}
+        >
+          <Icon name="search" />
+        </Button>
+      )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="top-[20%] translate-y-0 gap-0 p-4 sm:p-6">
           <DialogTitle className="sr-only">Buscar</DialogTitle>

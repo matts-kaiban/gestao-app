@@ -10,7 +10,7 @@ import {
   requestStageTasks,
 } from "@/lib/ai/client";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import type { DomainTask } from "@/lib/domain/types";
+import type { DomainTask, Recurrence } from "@/lib/domain/types";
 import { finalizeSuggestion } from "./ai-suggestions";
 import {
   addLinkAttachment,
@@ -74,12 +74,27 @@ import {
   completeTask,
   fetchTodayInput,
   hideProjectToday,
+  listCompletedToday,
   listNextTasks,
   stampDate,
   undoCompleteTask,
   unhideProjectToday,
   type TodayInput,
 } from "./today";
+import {
+  createRoutine,
+  deleteRoutine,
+  getPreferences,
+  listRoutines,
+  savePreferences,
+  updateRoutineRecurrence,
+  type AppPreferences,
+} from "./settings";
+import {
+  getWorkspaceData,
+  upsertWeeklyFocus,
+  type WorkspaceData,
+} from "./workspace";
 import {
   addTasksToStage,
   createTask,
@@ -980,5 +995,120 @@ export function useProjectLinkMutation() {
     },
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
+}
+
+/** Dados consolidados do Workspace (projetos ativos, etapas, tarefas e foco da semana). */
+export function useWorkspaceData(weekStart: string) {
+  return useQuery<WorkspaceData>({
+    queryKey: queryKeys.projects.workspace(weekStart),
+    queryFn: () => getWorkspaceData(browserSupabase(), weekStart),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Salva ou troca o foco da semana ("Mudar foco"). */
+export function useWeeklyFocusMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      weekStart: string;
+      projectId: string;
+      stageId?: string | null;
+    }) => upsertWeeklyFocus(browserSupabase(), input),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
+}
+
+/** Tarefas finitas concluídas no dia `today` (fuso de Brasília). */
+export function useCompletedToday(today: string) {
+  return useQuery({
+    queryKey: queryKeys.tasks.completedToday(today),
+    queryFn: () => listCompletedToday(browserSupabase(), today),
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Preferências da tela Configurações (salvas na tabela `settings`). */
+export function usePreferences() {
+  return useQuery({
+    queryKey: queryKeys.settings.preferences,
+    queryFn: () => getPreferences(browserSupabase()),
+  });
+}
+
+/** Salva preferências da tela Configurações (com atualização otimista). */
+export function useSavePreferences() {
+  const queryClient = useQueryClient();
+  const key = queryKeys.settings.preferences;
+  return useMutation({
+    mutationFn: (patch: Partial<AppPreferences>) =>
+      savePreferences(browserSupabase(), patch),
+    onMutate: async (patch) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<AppPreferences>(key);
+      if (previous) {
+        queryClient.setQueryData<AppPreferences>(key, {
+          ...previous,
+          ...patch,
+          statusLabels: {
+            ...previous.statusLabels,
+            ...(patch.statusLabels ?? {}),
+          },
+          effortLabels: {
+            ...previous.effortLabels,
+            ...(patch.effortLabels ?? {}),
+          },
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _patch, context) => {
+      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      toast.error("Não foi possível salvar a preferência.");
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.settings.all }),
+  });
+}
+
+/** Lista as rotinas do usuário (tarefas avulsas recorrentes). */
+export function useRoutines() {
+  return useQuery({
+    queryKey: queryKeys.tasks.routines,
+    queryFn: () => listRoutines(browserSupabase()),
+    refetchOnWindowFocus: true,
+  });
+}
+
+export type RoutineAction =
+  | { type: "create"; title: string; recurrence: Recurrence }
+  | { type: "update-recurrence"; id: string; recurrence: Recurrence }
+  | { type: "delete"; id: string };
+
+/** Cria, altera a frequência ou remove uma rotina recorrente. */
+export function useRoutineMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: RoutineAction) => {
+      const sb = browserSupabase();
+      switch (action.type) {
+        case "create":
+          await createRoutine(sb, {
+            title: action.title,
+            recurrence: action.recurrence,
+          });
+          return;
+        case "update-recurrence":
+          await updateRoutineRecurrence(sb, action.id, action.recurrence);
+          return;
+        case "delete":
+          await deleteRoutine(sb, action.id);
+          return;
+      }
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
   });
 }

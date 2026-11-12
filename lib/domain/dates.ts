@@ -58,6 +58,15 @@ export function dayLabel(date: string, today: string): string {
   return formatPtBr(date, { weekday: "long", day: "numeric", month: "long" });
 }
 
+/** Intervalo UTC `[start, end]` do dia `YYYY-MM-DD` em Brasília. */
+export function dayRangeInSaoPaulo(date: string): { start: string; end: string } {
+  parseYmd(date);
+  return {
+    start: fromZonedTime(`${date}T00:00:00`, APP_TIME_ZONE).toISOString(),
+    end: fromZonedTime(`${date}T23:59:59.999`, APP_TIME_ZONE).toISOString(),
+  };
+}
+
 /** Semana de segunda a domingo que contém a data. Aritmética em datas de calendário (UTC), sem deriva de fuso. */
 export function weekRange(date: string): { start: string; end: string } {
   const { y, m, d } = parseYmd(date);

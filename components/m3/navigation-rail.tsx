@@ -14,8 +14,9 @@ type NavigationRailProps = {
   className?: string;
 };
 
-// M3 navigation rail (computador): 80px de largura, indicador de 56×32px em
-// secondary-container e ícone preenchido só no item ativo, rótulo label-medium.
+// Navigation rail moderna (Figma Gestão App): 88px de largura, marca no topo,
+// indicador 44×44px arredondado (rounded-2xl) em #191c18 no item ativo,
+// espaçamento de 24px entre itens e ações de utilitário (configurações e ajuda) no rodapé.
 export function NavigationRail({
   items,
   activeHref,
@@ -23,49 +24,128 @@ export function NavigationRail({
   className,
 }: NavigationRailProps) {
   const pathname = usePathname();
-  const current = activeHref ?? pathname;
+  const designRouteMap: Record<string, string> = {
+    "/design/workspace": "/projetos",
+    "/design/caixa": "/caixa",
+    "/design/hoje": "/hoje",
+    "/design/configuracoes": "/configuracoes",
+  };
+  const current = activeHref ?? designRouteMap[pathname] ?? pathname;
+
+  // Separa configurações dos itens principais
+  const mainItems = items.filter((item) => item.href !== "/configuracoes");
+  const settingsItem = items.find((item) => item.href === "/configuracoes");
 
   return (
     <nav
       aria-label={ariaLabel}
       className={cn(
-        "flex w-20 flex-col items-center bg-surface py-3",
+        "flex w-[88px] flex-col items-center justify-between py-6 select-none",
         className,
       )}
     >
-      <ul className="flex flex-col gap-3">
-        {items.map((item) => {
-          const active = isActiveHref(current, item.href);
-          return (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className="group flex w-20 flex-col items-center gap-1 rounded-m3-md text-label-m outline-offset-0"
+      {/* Topo: Marca e Itens principais */}
+      <div className="flex flex-col items-center gap-7">
+        {/* Marca: Logo g. */}
+        <Link
+          href="/projetos"
+          className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#191c18] text-white shadow-xs transition-transform hover:scale-105 active:scale-95"
+          aria-label="Gestão App · Início"
+        >
+          <span className="font-sans text-[28px] font-semibold leading-none tracking-tight">
+            g.
+          </span>
+        </Link>
+
+        {/* Lista de destinos principais */}
+        <ul className="flex flex-col items-center gap-6">
+          {mainItems.map((item) => {
+            const active = isActiveHref(current, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className="group flex flex-col items-center text-center outline-none"
+                >
+                  <span
+                    className={cn(
+                      "flex items-center justify-center rounded-full transition-all duration-200",
+                      active
+                        ? "h-[52px] w-[52px] bg-[#191c18] text-white shadow-xs"
+                        : "h-[44px] w-[44px] bg-white text-[#191c18] shadow-2xs hover:bg-white/80",
+                    )}
+                  >
+                    <Icon name={item.icon} size={20} filled={false} />
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1.5 text-[11px] tracking-tight transition-colors",
+                      active
+                        ? "text-[#191c18] font-medium"
+                        : "text-[#777b74] font-normal",
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {/* Rodapé: Configurações e Ajuda */}
+      <div className="flex flex-col items-center gap-5">
+        {settingsItem && (
+          <div>
+            <Link
+              href={settingsItem.href}
+              aria-current={
+                isActiveHref(current, settingsItem.href) ? "page" : undefined
+              }
+              className="group flex flex-col items-center text-center outline-none"
+            >
+              <span
+                className={cn(
+                  "flex items-center justify-center rounded-full transition-all duration-200",
+                  isActiveHref(current, settingsItem.href)
+                    ? "h-[52px] w-[52px] bg-[#191c18] text-white shadow-xs"
+                    : "h-[44px] w-[44px] bg-white text-[#191c18] shadow-2xs hover:bg-white/80",
+                )}
               >
-                <span
-                  className={cn(
-                    "state-layer flex h-8 w-14 items-center justify-center rounded-m3-full transition-colors duration-(--md-sys-motion-duration-short4) ease-standard",
-                    "group-hover:before:opacity-(--md-sys-state-hover-state-layer-opacity) group-focus-visible:before:opacity-(--md-sys-state-focus-state-layer-opacity) group-active:before:opacity-(--md-sys-state-pressed-state-layer-opacity)",
-                    active
-                      ? "bg-secondary-container text-on-secondary-container"
-                      : "text-on-surface-variant",
-                  )}
-                >
-                  <Icon name={item.icon} filled={active} />
-                </span>
-                <span
-                  className={
-                    active ? "text-on-surface" : "text-on-surface-variant"
-                  }
-                >
-                  {item.label}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                <Icon
+                  name={settingsItem.icon}
+                  size={20}
+                  filled={false}
+                />
+              </span>
+              <span
+                className={cn(
+                  "mt-1.5 text-[11px] tracking-tight transition-colors",
+                  isActiveHref(current, settingsItem.href)
+                    ? "text-[#191c18] font-medium"
+                    : "text-[#777b74] font-normal",
+                )}
+              >
+                {settingsItem.label}
+              </span>
+            </Link>
+          </div>
+        )}
+
+        {/* Botão de Ajuda */}
+        <button
+          type="button"
+          aria-label="Central de ajuda"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#191c18] shadow-2xs border border-black/5 transition-transform hover:scale-105 active:scale-95"
+          onClick={() => {
+            // Pode abrir atalho ou modal de ajuda
+          }}
+        >
+          <Icon name="help" size={20} />
+        </button>
+      </div>
     </nav>
   );
 }

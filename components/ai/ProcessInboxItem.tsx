@@ -177,26 +177,29 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
   } else {
     const questions = classified?.questions ?? [];
     body = (
-      <div className="flex flex-col gap-3">
-        <p className="text-body-m">
+      <div className="flex flex-col gap-4">
+        <p className="text-xs sm:text-[13px] text-[#191c18]">
           Isso parece um <strong>projeto complexo</strong>: várias etapas que
           dependem umas das outras.{" "}
           {questions.length > 0
-            ? "Antes de quebrar em tarefas:"
+            ? "Antes de quebrar em tarefas, me conta:"
             : "Posso sugerir as etapas e tarefas."}
         </p>
         <QuestionChips
           questions={questions}
           onSubmit={runBreakdown}
           onSkip={() => runBreakdown({})}
+          extraAction={
+            <button
+              type="button"
+              onClick={() => setKind("task")}
+              className="ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-[#191c18] hover:underline cursor-pointer"
+            >
+              <Icon name="check_circle" size={20} />
+              <span>Na verdade é só uma tarefa</span>
+            </button>
+          }
         />
-        <Button
-          variant="text"
-          className="self-start"
-          onClick={() => setKind("task")}
-        >
-          Na verdade é só uma tarefa
-        </Button>
       </div>
     );
   }
@@ -204,21 +207,22 @@ export function ProcessInboxItem({ item, onClose }: ProcessInboxItemProps) {
   return (
     <section
       aria-label="Processar com IA"
-      className="flex flex-col gap-4 rounded-m3-md bg-surface p-4 text-on-surface"
+      className="flex flex-col gap-4 rounded-[20px] bg-[#f0f1ed] p-5 text-[#191c18]"
     >
-      <div className="flex items-center gap-2">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-m3-full bg-primary-container text-on-primary-container">
+      <div className="flex items-center gap-2.5">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#54bfed] to-[#ffd238] text-[#191c18] shadow-2xs">
           <Icon name="auto_awesome" size={20} />
         </span>
-        <h2 className="flex-1 text-title-m">Processar com IA</h2>
-        <Button
-          variant="text"
-          size="icon"
-          className="text-on-surface-variant"
+        <h2 className="flex-1 text-sm font-semibold text-[#191c18]">
+          Processar com IA
+        </h2>
+        <button
+          type="button"
           onClick={onClose}
+          className="flex size-8 items-center justify-center rounded-full bg-white text-[#191c18] shadow-2xs hover:bg-black/5 transition-colors cursor-pointer"
         >
-          <Icon name="close" label="Fechar processamento" />
-        </Button>
+          <Icon name="close" size={20} label="Fechar processamento" />
+        </button>
       </div>
       {body}
     </section>

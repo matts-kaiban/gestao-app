@@ -8,6 +8,7 @@ import {
   ProjectHeader,
 } from "@/components/projects/ProjectHeader";
 import { ProjectKanban } from "@/components/projects/ProjectKanban";
+import { ProjectRoadmap } from "@/components/projects/ProjectRoadmap";
 import { ProjectLinks } from "@/components/projects/ProjectLinks";
 import { ResumeCard } from "@/components/projects/ResumeCard";
 import { StageList } from "@/components/projects/StageList";
@@ -15,11 +16,12 @@ import { MissingNoteBanner } from "@/components/session/MissingNoteBanner";
 import { Button } from "@/components/ui/button";
 import { useProjectBundle } from "@/lib/data/hooks";
 
-type View = "lista" | "kanban";
+type View = "roadmap" | "kanban" | "lista";
 
 const VIEW_OPTIONS = [
-  { value: "lista" as const, label: "Lista", icon: "list" as const },
+  { value: "roadmap" as const, label: "Roadmap", icon: "timeline" as const },
   { value: "kanban" as const, label: "Kanban", icon: "view_kanban" as const },
+  { value: "lista" as const, label: "Lista", icon: "list" as const },
 ];
 
 /** Central do projeto: cabeçalho, "Onde você parou", etapas (lista | kanban), links e IA. */
@@ -27,7 +29,10 @@ export function ProjectHub() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const view: View = searchParams.get("view") === "kanban" ? "kanban" : "lista";
+  const requestedView = searchParams.get("view");
+  const view: View = requestedView === "kanban" || requestedView === "lista"
+    ? requestedView
+    : "roadmap";
   const { data, isPending, isError, refetch } = useProjectBundle(id);
 
   if (isPending) {
@@ -61,10 +66,7 @@ export function ProjectHub() {
   }
 
   const changeView = (next: View) =>
-    router.replace(
-      next === "kanban" ? `/projetos/${id}?view=kanban` : `/projetos/${id}`,
-      { scroll: false },
-    );
+    router.replace(`/projetos/${id}?view=${next}`, { scroll: false });
 
   return (
     <>
@@ -84,7 +86,9 @@ export function ProjectHub() {
             onChange={changeView}
           />
         </div>
-        {view === "lista" ? (
+        {view === "roadmap" ? (
+          <ProjectRoadmap stages={data.stages} tasks={data.tasks} />
+        ) : view === "lista" ? (
           <StageList
             projectId={id}
             stages={data.stages}

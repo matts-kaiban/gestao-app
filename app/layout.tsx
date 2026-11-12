@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Roboto } from "next/font/google";
 import { RegisterServiceWorker } from "@/components/register-sw";
 import { materialSymbolsHref } from "@/lib/design/icons";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR" className={`${roboto.variable} h-full`}>
       <head>
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           href="https://fonts.gstatic.com"
           crossOrigin=""
         />
-        {/* Material Symbols: só os ícones de ICON_NAMES (icon_names). display=block evita piscar o nome do ícone. */}
+        {/* Material Symbols Outlined: carrega os ícones definidos em ICON_NAMES */}
         <link rel="stylesheet" href={materialSymbolsHref()} />
       </head>
       <body className="flex min-h-full flex-col">

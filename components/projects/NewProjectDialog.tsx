@@ -30,9 +30,21 @@ import {
   useTemplates,
 } from "@/lib/data/hooks";
 import type { TemplateSummary } from "@/lib/data/templates";
+import type { IconName } from "@/lib/design/icons";
+import { cn } from "@/lib/utils";
 
 const NO_CATEGORY = "";
 const NO_TEMPLATE = "";
+const PROJECT_ICONS: IconName[] = [
+  "work",
+  "language",
+  "dashboard",
+  "widgets",
+  "school",
+  "folder",
+  "checklist",
+  "edit_note",
+];
 
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
@@ -46,7 +58,11 @@ function templateLabel(t: TemplateSummary): string {
  * "Usar modelo" (IA8) cria o projeto já com as etapas e tarefas de um modelo,
  * sem IA.
  */
-export function NewProjectDialog() {
+export function NewProjectDialog({
+  trigger,
+}: {
+  trigger?: React.ReactNode;
+} = {}) {
   const router = useRouter();
   const create = useCreateProject();
   const apply = useApplyTemplate();
@@ -59,6 +75,7 @@ export function NewProjectDialog() {
   const [categoryId, setCategoryId] = useState(NO_CATEGORY);
   const [templateId, setTemplateId] = useState(NO_TEMPLATE);
   const [deadline, setDeadline] = useState("");
+  const [icon, setIcon] = useState<IconName>("work");
   const [invalid, setInvalid] = useState(false);
   const template = templates.find((t) => t.id === templateId);
   const pending = create.isPending || apply.isPending;
@@ -68,6 +85,7 @@ export function NewProjectDialog() {
     setCategoryId(NO_CATEGORY);
     setTemplateId(NO_TEMPLATE);
     setDeadline("");
+    setIcon("work");
     setInvalid(false);
   };
 
@@ -97,6 +115,7 @@ export function NewProjectDialog() {
       name: trimmed,
       categoryId: categoryId || null,
       deadline: deadline || null,
+      icon,
     };
     if (template)
       apply.mutate({ templateId: template.id, overrides: input }, callbacks);
@@ -114,10 +133,23 @@ export function NewProjectDialog() {
         if (!next) reset();
       }}
     >
-      <DialogTrigger render={<Button variant="tonal" />}>
-        <Icon name="add" size={20} />
-        Novo projeto
-      </DialogTrigger>
+      <DialogTrigger
+        render={
+          trigger ? (
+            <button
+              type="button"
+              className="inline-flex cursor-pointer text-left focus-visible:outline-none"
+            >
+              {trigger}
+            </button>
+          ) : (
+            <Button variant="tonal">
+              <Icon name="add" size={20} />
+              Novo projeto
+            </Button>
+          )
+        }
+      />
       <DialogContent>
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
@@ -224,6 +256,29 @@ export function NewProjectDialog() {
               </DropdownMenu>
             </div>
           )}
+
+          <div className="flex flex-col gap-1">
+            <span className="text-label-l">Ícone</span>
+            <div className="flex flex-wrap gap-1.5">
+              {PROJECT_ICONS.map((ic) => (
+                <button
+                  key={ic}
+                  type="button"
+                  onClick={() => setIcon(ic)}
+                  aria-label={`Ícone ${ic}`}
+                  aria-pressed={icon === ic}
+                  className={cn(
+                    "flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer",
+                    icon === ic
+                      ? "border-[#191c18] bg-[#191c18] text-white"
+                      : "border-black/10 bg-[#f0f1ed] text-[#191c18] hover:bg-[#e4e6e0]",
+                  )}
+                >
+                  <Icon name={ic} size={20} />
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="flex flex-col gap-1">
             <label htmlFor={deadlineId} className="text-label-l">

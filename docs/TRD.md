@@ -164,22 +164,24 @@ O M3 é uma **especificação**: ele define cores, tipografia, formas, elevaçã
 | Tabela | Campos principais | Observações |
 |---|---|---|
 | `categories` | id, name, color | Mantidas pelo usuário (G1) |
-| `projects` | id, name, description, category_id, color, status (`active`/`paused`/`done`/`archived`), deadline, created_at, updated_at, completed_at | |
+| `projects` | id, name, description, category_id, color, status (`active`/`paused`/`done`/`archived`), deadline, icon?, created_at, updated_at, completed_at | `icon` = nome de ícone do app (0011) |
 | `project_links` | id, project_id, label, url, position | Links de apoio (P1) |
-| `stages` | id, project_id, name, position, est_weeks, est_start, est_end | `est_start`/`est_end` alimentam o roadmap (v2) |
+| `stages` | id, project_id, name, position, kind (`stage`/`milestone`), est_weeks, est_start, est_end | `est_start`/`est_end` alimentam o roadmap. Marco (`milestone`) usa `est_end` como data (0011) |
 | `tasks` | id, project_id?, stage_id?, title, description_json, description_text, weight (1/2/3), status (`todo`/`doing`/`done`), position, due_date?, waiting_on?, recurrence jsonb?, origin (`ai`/`user`/`template`), ai_suggestion_id?, created_at, completed_at? | Tarefa avulsa = `project_id` nulo. `waiting_on` = "aguardando alguém" (P8). `origin` alimenta o aprendizado |
 | `task_events` | id, task_id, project_id?, type (`created`/`deleted`/`renamed`/`moved`/`status_changed`/`weight_changed`), from_json?, to_json?, at | **Histórico de toda mudança em tarefa, gravado desde a primeira migração** por um *trigger* do Postgres. Alimenta a nota sugerida (P6) e o aprendizado ao longo da vida do projeto (IA7). Ao apagar uma tarefa, o evento `deleted` guarda uma cópia dela |
 | `task_completions` | id, task_id, date, completed_at | Uma linha por ocorrência concluída de tarefa recorrente. Base do habit tracker (v2) |
 | `tags`, `task_tags` | id, name, color / task_id, tag_id | Etiquetas (P10) |
 | `attachments` | id, task_id, kind (`file`/`link`), name, storage_path_or_url, size, mime, created_at | Arquivos no bucket privado `attachments/<user_id>/<uuid>-<nome>`, com **até 10 MB por arquivo** (seção 9) |
-| `inbox_items` | id, text, source (`text`/`audio`/`whatsapp`), status (`new`/`processed`/`discarded`), created_at, processed_at, result_type?, result_id? | `source` já prevê a v3 |
+| `inbox_items` | id, text, source (`text`/`audio`/`whatsapp`), status (`new`/`processed`/`discarded`), created_at, processed_at, result_type?, result_id?, suggested_type? (`project`/`task`/`note`) | `source` já prevê a v3. `suggested_type` = dica "parece um projeto" da Caixa (0011) |
 | `work_sessions` | id, project_id, started_at, last_activity_at, ended_at? | Sessão de trabalho (P6) |
 | `resume_notes` | id, project_id, session_id?, text, next_task_id?, created_at | O histórico vira o diário do projeto (P7) |
 | `next_task_overrides` | project_id, task_id | Troca manual da próxima tarefa (P5) |
 | `today_hidden` | project_id, date | "Hoje não" na linha "Avançar em X" (V1) |
 | `ai_suggestions` | id, kind, provider, model, project_id?, inbox_item_id?, input_json, output_json, final_json?, input_tokens, output_tokens, created_at | **Base do aprendizado** (IA7) e do controle de uso dos limites gratuitos |
 | `templates` | id, name, category_id?, structure_json, created_at | Modelos (IA8) |
-| `settings` | key, value_json | Provedor de IA, limite da semana (v2) etc. |
+| `settings` | key, value_json | Provedor de IA, limite da semana (v2) e as preferências da tela Configurações |
+| `weekly_focus` | week_start, project_id, stage_id?, created_at, updated_at | Card "Foco da semana": um por usuário e semana (0011) |
+| `notifications` | id, type (`deadline`/`milestone`/`stale_inbox`/`day_summary`), title, body?, project_id?, stage_id?, task_id?, inbox_item_id?, dedupe_key?, created_at, read_at? | Sino do topo. `dedupe_key` único por usuário evita aviso repetido (0011) |
 
 **Busca (G2):**
 - Colunas `tsvector` geradas com a configuração **`portuguese` + `unaccent`**, com índices GIN em projetos, tarefas e caixa de entrada. Assim "referencia" encontra "referência".

@@ -3,17 +3,23 @@ import type { DomainStage } from "@/lib/domain/types";
 import { deleteWithAttachmentFiles } from "./attachments";
 import { check, must, toDomainStage, type Sb } from "./mappers";
 
+export type StageKind = "stage" | "milestone";
+
 export type StageInput = {
   projectId: string;
   name: string;
   /** Padrão: depois da última etapa do projeto. */
   position?: number;
+  kind?: StageKind;
   estWeeks?: number | null;
+  estStart?: string | null;
+  estEnd?: string | null;
 };
 
 export type StagePatch = {
   name?: string;
   position?: number;
+  kind?: StageKind;
   estWeeks?: number | null;
   estStart?: string | null;
   estEnd?: string | null;
@@ -44,7 +50,10 @@ export async function createStage(
         project_id: input.projectId,
         name: input.name,
         position,
+        kind: input.kind ?? "stage",
         est_weeks: input.estWeeks ?? null,
+        est_start: input.estStart ?? null,
+        est_end: input.estEnd ?? null,
       })
       .select()
       .single(),
@@ -60,6 +69,7 @@ export async function updateStage(
   const update: Database["public"]["Tables"]["stages"]["Update"] = {};
   if (patch.name !== undefined) update.name = patch.name;
   if (patch.position !== undefined) update.position = patch.position;
+  if (patch.kind !== undefined) update.kind = patch.kind;
   if (patch.estWeeks !== undefined) update.est_weeks = patch.estWeeks;
   if (patch.estStart !== undefined) update.est_start = patch.estStart;
   if (patch.estEnd !== undefined) update.est_end = patch.estEnd;

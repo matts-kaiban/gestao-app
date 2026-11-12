@@ -5,15 +5,41 @@ import { check, must, type Sb } from "./mappers";
 export type InboxRow = Omit<Tables<"inbox_items">, "fts">;
 export type InboxSource = "text" | "audio" | "whatsapp";
 export type InboxStatus = "new" | "processed" | "discarded";
+export type InboxSuggestedType = "project" | "task" | "note";
 export type InboxResult = { type: "task" | "project"; id: string };
 
 const INBOX_COLUMNS =
-  "id, user_id, text, source, status, created_at, processed_at, result_type, result_id";
+  "id, user_id, text, source, status, created_at, processed_at, result_type, result_id, suggested_type";
 
 /** Tira os espaços das pontas; devolve `null` se não sobrou nada. */
 export function normalizeCapture(text: string): string | null {
   const trimmed = text.trim();
   return trimmed === "" ? null : trimmed;
+}
+
+/** Classificação rápida inicial (ou lida do banco em `suggested_type`). */
+export function inferSuggestedType(
+  item: Pick<InboxRow, "text" | "suggested_type">,
+): InboxSuggestedType {
+  if (
+    item.suggested_type === "project" ||
+    item.suggested_type === "task" ||
+    item.suggested_type === "note"
+  ) {
+    return item.suggested_type;
+  }
+  const lower = item.text.toLowerCase();
+  if (/^(ideia|nota|lembrete)\b/.test(lower)) return "note";
+  if (
+    item.text.includes("\n") ||
+    item.text.length > 72 ||
+    /\b(projeto|site|app|sistema|plataforma|curso|redesign|lançamento|freela|portf[oó]lio)\b/.test(
+      lower,
+    )
+  ) {
+    return "project";
+  }
+  return "task";
 }
 
 /** Grava uma ideia nova na caixa de entrada (status `new`). */
@@ -24,10 +50,14 @@ export async function createInboxItem(
 ): Promise<InboxRow> {
   const normalized = normalizeCapture(text);
   if (!normalized) throw new Error("Digite algo antes de salvar.");
+  const suggestedType = inferSuggestedType({
+    text: normalized,
+    suggested_type: null,
+  });
   return must(
     await sb
       .from("inbox_items")
-      .insert({ text: normalized, source })
+      .insert({ text: normalized, source, suggested_type: suggestedType })
       .select(INBOX_COLUMNS)
       .single(),
   );

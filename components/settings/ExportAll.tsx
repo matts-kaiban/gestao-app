@@ -68,16 +68,21 @@ export function ExportAll() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-3">
-      <p className="text-body-m text-on-surface-variant">
+    <div className="flex flex-col items-start gap-3.5">
+      <p className="text-xs leading-relaxed text-[#777b74]">
         Baixa um arquivo .zip com todos os seus projetos, tarefas, ideias e
         notas, para você ter uma cópia fora do app.
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="tonal" onClick={run} disabled={running}>
-          <Icon name="upload_file" size={20} />
-          Exportar tudo
-        </Button>
+        <button
+          type="button"
+          onClick={() => void run()}
+          disabled={running}
+          className="inline-flex items-center gap-2 rounded-full bg-[#191c18] px-4.5 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-black transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <Icon name="download" size={20} className="text-white" />
+          <span>Exportar tudo</span>
+        </button>
         {running ? (
           <Button variant="outlined" onClick={() => controller.current?.abort()}>
             Cancelar
@@ -85,7 +90,7 @@ export function ExportAll() {
         ) : null}
       </div>
       {running ? (
-        <p role="status" className="text-body-m text-on-surface-variant">
+        <p role="status" className="text-xs text-[#777b74]">
           {progress && progress.total > 0
             ? `Exportando… ${progress.done} de ${progress.total} arquivos`
             : "Exportando…"}

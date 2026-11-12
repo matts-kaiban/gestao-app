@@ -174,7 +174,7 @@ export function BreakdownReview({
     <section aria-label="Revisar sugestão" className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <label htmlFor={nameId} className="text-label-l">
+          <label htmlFor={nameId} className="text-[11px] font-medium text-[#777b74]">
             Nome do projeto
           </label>
           <Input
@@ -184,10 +184,11 @@ export function BreakdownReview({
             onChange={(e) =>
               dispatch({ type: "setName", name: e.target.value })
             }
+            className="h-10 rounded-[12px] border-black/5 bg-white px-3.5 text-xs text-[#191c18]"
           />
         </div>
         <div className="flex flex-col gap-1 sm:w-48">
-          <label htmlFor={deadlineId} className="text-label-l">
+          <label htmlFor={deadlineId} className="text-[11px] font-medium text-[#777b74]">
             Prazo (opcional)
           </label>
           <Input
@@ -200,22 +201,35 @@ export function BreakdownReview({
                 deadline: e.target.value || null,
               })
             }
+            className="h-10 rounded-[12px] border-black/5 bg-white px-3.5 text-xs text-[#191c18]"
           />
         </div>
       </div>
 
-      <ul aria-label="Resumo" className="flex flex-wrap gap-2">
-        <Pill>
-          {plural(summary.stages, "etapa", "etapas")} ·{" "}
-          {plural(summary.tasks, "tarefa", "tarefas")}
-        </Pill>
-        {summary.weeks > 0 && (
-          <Pill>~{plural(summary.weeks, "semana", "semanas")}</Pill>
-        )}
-        {state.deadline && (
-          <Pill>Prazo: {format(parseISO(state.deadline), "dd/MM")}</Pill>
-        )}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ul aria-label="Resumo" className="flex flex-wrap gap-2">
+          <Pill>
+            <Icon name="call_split" size={20} className="mr-1 text-[#777b74]" />
+            {plural(summary.stages, "etapa", "etapas")} ·{" "}
+            {plural(summary.tasks, "tarefa", "tarefas")}
+          </Pill>
+          {summary.weeks > 0 && (
+            <Pill>
+              <Icon name="schedule" size={20} className="mr-1 text-[#777b74]" />
+              ~{plural(summary.weeks, "semana", "semanas")}
+            </Pill>
+          )}
+          {state.deadline && (
+            <Pill>
+              <Icon name="today" size={20} className="mr-1 text-[#777b74]" />
+              Prazo: {format(parseISO(state.deadline), "dd/MM")}
+            </Pill>
+          )}
+        </ul>
+        <p className="text-[11px] text-[#777b74]">
+          Desmarque o que não fizer sentido
+        </p>
+      </div>
 
       {summary.droppedStages.length > 0 && (
         <p
@@ -242,7 +256,7 @@ export function BreakdownReview({
           items={state.stages.map((s) => s.id)}
           strategy={verticalListSortingStrategy}
         >
-          <ol aria-label="Etapas sugeridas" className="flex flex-col gap-3">
+          <ol aria-label="Etapas sugeridas" className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {state.stages.map((stage) => (
               <StageEditor
                 key={stage.id}
@@ -257,7 +271,7 @@ export function BreakdownReview({
         </SortableContext>
       </DndContext>
 
-      {addingStage ? (
+      {addingStage && (
         <InlineInput
           label="Nome da nova etapa"
           placeholder="Nome da etapa"
@@ -266,23 +280,24 @@ export function BreakdownReview({
           }
           onClose={() => setAddingStage(false)}
         />
-      ) : (
-        <Button
-          variant="outlined"
-          className="self-start"
-          onClick={() => setAddingStage(true)}
-        >
-          <Icon name="add" size={20} />
-          Nova etapa
-        </Button>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={!canCreate} onClick={() => onCreate(structure)}>
-          <Icon name="check" size={20} />
-          Criar projeto
-        </Button>
-        <Button variant="outlined" disabled={busy} onClick={requestRegenerate}>
+      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+        <button
+          type="button"
+          disabled={!canCreate}
+          onClick={() => onCreate(structure)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#191c18] px-4.5 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-black transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <Icon name="check" size={20} className="text-white" />
+          <span>Criar projeto</span>
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={requestRegenerate}
+          className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-medium text-[#191c18] shadow-2xs border border-black/5 hover:bg-white/80 transition-colors cursor-pointer disabled:opacity-50"
+        >
           {regenerating ? (
             <>
               <Icon
@@ -290,21 +305,34 @@ export function BreakdownReview({
                 size={20}
                 className="animate-spin"
               />
-              Gerando outra versão…
+              <span>Gerando outra versão…</span>
             </>
           ) : (
             <>
               <Icon name="auto_awesome" size={20} />
-              Pedir outra versão
+              <span>Pedir outra versão</span>
             </>
           )}
-        </Button>
-        <Button variant="text" disabled={busy} onClick={onConvertToTask}>
-          Na verdade é só uma tarefa
-        </Button>
-        <p className="text-body-s text-on-surface-variant sm:ml-auto">
-          Desmarque o que não fizer sentido
-        </p>
+        </button>
+        {!addingStage && (
+          <button
+            type="button"
+            onClick={() => setAddingStage(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-xs font-medium text-[#191c18] shadow-2xs border border-black/5 hover:bg-white/80 transition-colors cursor-pointer"
+          >
+            <Icon name="add" size={20} />
+            <span>Nova etapa</span>
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConvertToTask}
+          className="sm:ml-auto inline-flex items-center gap-1.5 text-xs font-medium text-[#191c18] hover:underline cursor-pointer disabled:opacity-50"
+        >
+          <Icon name="check_circle" size={20} />
+          <span>Na verdade é só uma tarefa</span>
+        </button>
       </div>
 
       <Dialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
@@ -337,7 +365,7 @@ export function BreakdownReview({
 
 function Pill({ children }: { children: ReactNode }) {
   return (
-    <li className="inline-flex h-8 items-center rounded-m3-sm bg-secondary-container px-3 text-label-l text-on-secondary-container">
+    <li className="inline-flex h-7 items-center rounded-full bg-white px-3 text-[11px] font-medium text-[#191c18] shadow-2xs border border-black/5">
       {children}
     </li>
   );
@@ -372,7 +400,7 @@ function StageEditor({ stage, tasks, dispatch }: StageEditorProps) {
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-dragging={isDragging || undefined}
       className={cn(
-        "rounded-m3-md border border-outline-variant bg-surface",
+        "rounded-[18px] border border-black/5 bg-white shadow-2xs",
         isDragging && "relative z-20 shadow-elevation-3",
       )}
     >

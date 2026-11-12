@@ -1,5 +1,5 @@
 import { nextTask } from "@/lib/domain/next-task";
-import { todayInSaoPaulo, weekRange } from "@/lib/domain/dates";
+import { dayRangeInSaoPaulo, todayInSaoPaulo, weekRange } from "@/lib/domain/dates";
 import type { buildToday } from "@/lib/domain/today";
 import type { DomainStage, DomainTask } from "@/lib/domain/types";
 import { fetchAllPages } from "./paginate";
@@ -288,4 +288,25 @@ export async function listNextTasks(
     if (next) out[projectId] = next;
   }
   return out;
+}
+
+/** Tarefas finitas concluídas no dia `today` (fuso de Brasília), da mais recente para a mais antiga. */
+export async function listCompletedToday(
+  sb: Sb,
+  today: string,
+): Promise<DomainTask[]> {
+  assertDate(today);
+  const { start, end } = dayRangeInSaoPaulo(today);
+  const rows = await fetchAllPages<ListRow>((from, to) =>
+    sb
+      .from("tasks")
+      .select(TASK_LIST_COLUMNS, { count: "exact" })
+      .eq("status", "done")
+      .gte("completed_at", start)
+      .lte("completed_at", end)
+      .order("completed_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+  return rows.map(toDomainTask);
 }
