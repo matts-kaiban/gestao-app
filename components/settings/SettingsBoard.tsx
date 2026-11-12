@@ -18,6 +18,7 @@ import type { IconName } from "@/lib/design/icons";
 import { cn } from "@/lib/utils";
 
 const ROADMAP_PERIODS: AppPreferences["roadmapPeriod"][] = [
+  "Semanas",
   "Semestre",
   "Trimestre",
   "Ano",

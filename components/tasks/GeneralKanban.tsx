@@ -43,10 +43,12 @@ export function GeneralKanban() {
 
   if (projects.data.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-12 text-center text-on-surface-variant">
+      <div className="flex flex-col items-center gap-2 rounded-[30px] border border-black/5 bg-[#fafbf8] py-12 text-center text-[#777b74] shadow-2xs">
         <Icon name="view_kanban" size={40} />
-        <p className="text-title-m text-on-surface">Nenhum projeto ativo</p>
-        <p className="text-body-m">
+        <p className="text-base font-semibold text-[#191c18]">
+          Nenhum projeto ativo
+        </p>
+        <p className="text-xs">
           As tarefas dos projetos ativos aparecem aqui.
         </p>
       </div>
@@ -59,7 +61,7 @@ export function GeneralKanban() {
     : undefined;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5 rounded-[30px] border border-black/5 bg-[#fafbf8] p-6 sm:p-[26px] shadow-2xs">
       <KanbanFilterChips
         label="Filtrar por projeto"
         allLabel="Todos os projetos"

@@ -31,25 +31,35 @@ export function KanbanColumn({
     data: { type: "column", label: `coluna ${label}` },
   });
 
+  const statusDot =
+    status === "done"
+      ? "bg-[#a5ed52]"
+      : status === "doing"
+        ? "bg-[#54bfed]"
+        : "bg-[#ffd238]";
+
   return (
     <section
       ref={setNodeRef}
       aria-label={label}
       data-status={status}
       className={cn(
-        "flex min-h-40 flex-col gap-3 rounded-m3-lg bg-surface-container p-3 transition-colors duration-(--md-sys-motion-duration-short4) ease-standard",
-        isOver && "bg-secondary-container/40",
+        "flex min-h-40 flex-col gap-3 rounded-[24px] bg-[#f0f1ed] p-4 transition-colors duration-(--md-sys-motion-duration-short4) ease-standard",
+        isOver && "ring-2 ring-[#191c18]/20",
       )}
     >
-      <h2 className="flex items-center justify-between px-1 text-title-m">
-        {label}
-        <span className="text-label-l text-on-surface-variant">
+      <h2 className="flex items-center justify-between px-1 text-xs font-semibold text-[#191c18]">
+        <span className="flex items-center gap-2">
+          <span className={cn("h-2 w-2 rounded-full", statusDot)} />
+          <span>{label}</span>
+        </span>
+        <span className="text-xs font-normal text-[#777b74]">
           {tasks.length}
         </span>
       </h2>
       <SortableContext items={tasks.map((t) => t.id)} strategy={fixedOrder}>
         <ul
-          className="flex flex-1 flex-col gap-3"
+          className="flex flex-1 flex-col gap-2.5"
           aria-label={`Tarefas em ${label}`}
         >
           {tasks.map((task) => (

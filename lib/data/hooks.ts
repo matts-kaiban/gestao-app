@@ -42,6 +42,7 @@ import {
   createProject,
   createProjectFromStructure,
   createProjectLink,
+  deleteProject,
   deleteProjectLink,
   getProjectBundle,
   listProjects,
@@ -132,6 +133,7 @@ export function useProjectBundle(id: string) {
   return useQuery({
     queryKey: queryKeys.projects.bundle(id),
     queryFn: () => getProjectBundle(browserSupabase(), id),
+    enabled: Boolean(id),
     refetchOnWindowFocus: true,
   });
 }
@@ -478,6 +480,12 @@ function applyTaskPatch(detail: TaskDetail, patch: TaskPatch): TaskDetail {
     next.descriptionJson = patch.descriptionJson;
   if (patch.descriptionText !== undefined)
     next.descriptionText = patch.descriptionText;
+  if (patch.projectId !== undefined) {
+    next.projectId = patch.projectId;
+    next.stageId = patch.stageId ?? null;
+  } else if (patch.stageId !== undefined) {
+    next.stageId = patch.stageId;
+  }
   return next;
 }
 
@@ -658,6 +666,19 @@ export function useUpdateProject() {
       updateProject(browserSupabase(), id, patch),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
+}
+
+/** Apaga um projeto e todas as suas etapas, tarefas e anexos. */
+export function useDeleteProject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteProject(browserSupabase(), id),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+      ]),
   });
 }
 

@@ -152,7 +152,7 @@ export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
       }}
       data-dragging={isDragging || undefined}
       className={cn(
-        "flex min-h-12 items-center gap-1 rounded-m3-sm bg-surface pr-1 outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        "flex min-h-12 items-center gap-1 rounded-[16px] border border-black/[0.04] bg-white pr-1.5 shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-primary",
         isDragging && "relative z-10 shadow-elevation-2",
       )}
     >
@@ -252,6 +252,12 @@ export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
           <Icon name="more_vert" label={`Mais ações para ${task.title}`} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          {openDetail && (
+            <DropdownMenuItem onClick={() => openDetail(task.id)}>
+              <Icon name="open_in_new" />
+              Editar ou mover tarefa
+            </DropdownMenuItem>
+          )}
           {onSplit && (
             <DropdownMenuItem onClick={onSplit}>
               <Icon name="call_split" />

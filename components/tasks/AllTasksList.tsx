@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Checkbox } from "@/components/m3/checkbox";
 import { SegmentedButton } from "@/components/m3/segmented-button";
 import { WeightBadge } from "@/components/m3/weight-badge";
 import { KanbanFilterChips } from "@/components/tasks/KanbanFilterChips";
@@ -8,8 +10,18 @@ import { TagLabel } from "@/components/tasks/TagLabel";
 import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
 import { useToday } from "@/components/tasks/use-today";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
-import { useCategories, useOpenTasks } from "@/lib/data/hooks";
+import {
+  useCategories,
+  useOpenTasks,
+  useTaskMutation,
+} from "@/lib/data/hooks";
 import {
   filterOpenTasks,
   groupByDueDate,
@@ -107,7 +119,7 @@ export function AllTasksList() {
   const upcoming = groupByDueDate(filtered);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5 rounded-[30px] border border-black/5 bg-[#fafbf8] p-6 sm:p-[26px] shadow-2xs">
       <SegmentedButton
         aria-label="Visão"
         options={[...TABS]}
@@ -146,7 +158,7 @@ export function AllTasksList() {
         undated.length === 0 ? (
           <Empty text="Nenhuma tarefa sem data." />
         ) : (
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-2">
             {undated.map((task) => (
               <Line key={task.id} task={task} onOpen={openDetail} />
             ))}
@@ -157,11 +169,14 @@ export function AllTasksList() {
       ) : (
         <div className="flex flex-col gap-6">
           {upcoming.map((group) => (
-            <section key={group.date} className="flex flex-col gap-2">
-              <h2 className="text-title-m text-on-surface-variant first-letter:uppercase">
+            <section
+              key={group.date}
+              className="flex flex-col gap-2.5 rounded-[22px] bg-[#f0f1ed] p-4"
+            >
+              <h2 className="px-1 text-sm font-semibold text-[#191c18] first-letter:uppercase">
                 {dayLabel(group.date, today)}
               </h2>
-              <ul className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-2">
                 {group.tasks.map((task) => (
                   <Line key={task.id} task={task} onOpen={openDetail} />
                 ))}
@@ -176,9 +191,9 @@ export function AllTasksList() {
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-12 text-center text-on-surface-variant">
+    <div className="flex flex-col items-center gap-2 rounded-[22px] bg-[#f0f1ed] py-12 text-center text-[#777b74]">
       <Icon name="checklist" size={40} />
-      <p className="text-body-m">{text}</p>
+      <p className="text-sm">{text}</p>
     </div>
   );
 }
@@ -190,41 +205,90 @@ function Line({
   task: OpenTask;
   onOpen: ((taskId: string) => void) | null;
 }) {
+  const mutation = useTaskMutation();
   const content = (
-    <>
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-body-l break-words">{task.title}</span>
-        {task.projectName && (
-          <span className="text-body-m break-words text-on-surface-variant">
-            {task.projectName}
-          </span>
-        )}
-        {task.tags.length > 0 && (
-          <span className="flex flex-wrap gap-1.5">
-            {task.tags.map((tag) => (
-              <TagLabel key={tag.id} name={tag.name} color={tag.color} />
-            ))}
-          </span>
-        )}
+    <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="text-sm font-medium text-[#191c18] break-words">
+        {task.title}
       </span>
-      <WeightBadge weight={task.weight} />
-    </>
+      {task.projectName && (
+        <span className="text-xs break-words text-[#777b74]">
+          {task.projectName}
+        </span>
+      )}
+      {task.tags.length > 0 && (
+        <span className="flex flex-wrap gap-1.5">
+          {task.tags.map((tag) => (
+            <TagLabel key={tag.id} name={tag.name} color={tag.color} />
+          ))}
+        </span>
+      )}
+    </span>
   );
   return (
-    <li>
+    <li className="flex min-h-14 w-full items-center gap-2 rounded-[18px] border border-black/5 bg-white px-3 py-2 shadow-2xs">
+      <Checkbox
+        checked={false}
+        aria-label={`Concluir ${task.title}`}
+        onCheckedChange={() =>
+          mutation.mutate(
+            { type: "update", id: task.id, patch: { status: "done" } },
+            {
+              onSuccess: () => toast("Tarefa concluída."),
+              onError: () => toast.error("Não foi possível concluir a tarefa."),
+            },
+          )
+        }
+      />
       {onOpen ? (
         <button
           type="button"
           onClick={() => onOpen(task.id)}
-          className="state-layer flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-m3-sm px-4 py-2 text-left"
+          className="state-layer flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-m3-sm px-2 py-1 text-left"
         >
           {content}
         </button>
       ) : (
-        <div className="flex min-h-14 w-full items-center gap-3 px-4 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-2 py-1">
           {content}
         </div>
       )}
+      <WeightBadge weight={task.weight} />
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="text"
+              size="icon"
+              className="text-on-surface-variant"
+            />
+          }
+        >
+          <Icon name="more_vert" label={`Mais ações para ${task.title}`} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {onOpen && (
+            <DropdownMenuItem onClick={() => onOpen(task.id)}>
+              <Icon name="edit" />
+              Editar ou mover tarefa
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() =>
+              mutation
+                .mutateAsync({ type: "delete", id: task.id })
+                .then(
+                  () => toast("Tarefa apagada."),
+                  () => toast.error("Não foi possível apagar a tarefa."),
+                )
+            }
+          >
+            <Icon name="delete" />
+            Apagar tarefa
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   );
 }

@@ -112,6 +112,7 @@ export function LoginForm() {
           type="submit"
           variant={GOOGLE_ENABLED ? "tonal" : "filled"}
           disabled={loading}
+          className="rounded-full bg-[#191c18] text-white hover:bg-black"
         >
           <Icon name="mail" size={20} />
           Receber link por e-mail

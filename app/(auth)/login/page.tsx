@@ -12,15 +12,20 @@ export const metadata: Metadata = { title: "Entrar · Gestão App" };
 
 export default function LoginPage() {
   return (
-    <main className="flex min-h-full flex-1 items-center justify-center bg-surface px-4 py-10">
-      <Card variant="elevated" className="w-full max-w-sm gap-6 py-6">
-        <CardHeader className="px-6">
-          <h1 className="text-headline-s text-on-surface">Gestão App</h1>
-          <CardDescription>
+    <main className="flex min-h-full flex-1 items-center justify-center bg-[#f0f1ed] px-4 py-10">
+      <Card
+        variant="elevated"
+        className="w-full max-w-sm gap-6 rounded-[30px] border border-black/5 bg-[#fafbf8] py-8 shadow-sm"
+      >
+        <CardHeader className="px-7">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#191c18]">
+            Gestão App
+          </h1>
+          <CardDescription className="text-xs text-[#777b74]">
             Entre para ver seus projetos e tarefas.
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-6">
+        <CardContent className="px-7">
           <Suspense>
             <LoginForm />
           </Suspense>

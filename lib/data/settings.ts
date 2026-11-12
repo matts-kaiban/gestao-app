@@ -20,7 +20,7 @@ export type RoutineConfig = {
 export type AppPreferences = {
   homeScreen: "Hoje" | "Caixa" | "Workspace";
   defaultView: "Lista" | "Kanban" | "Roadmap";
-  roadmapPeriod: "Semestre" | "Trimestre" | "Ano";
+  roadmapPeriod: "Semanas" | "Semestre" | "Trimestre" | "Ano";
   weekStartsOn: "Segunda-feira" | "Domingo";
   projectsPerDay: number;
   hideUntil: "Amanhã" | "Em 2 dias" | "Na próxima semana";

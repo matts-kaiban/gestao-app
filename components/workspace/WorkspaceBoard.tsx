@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
+import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
 import { useToday } from "@/components/tasks/use-today";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,7 +34,13 @@ import type { DomainTask } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
 type ViewMode = "lista" | "kanban" | "roadmap";
+type TimelineScale = "semanas" | "semestre";
 type DeliveryStatus = "todo" | "doing" | "done" | "milestone";
+
+function addDaysUtc(ymd: string, days: number): string {
+  const ms = parseDateUtc(ymd) + days * 86_400_000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
 
 const SEMESTER_MONTHS = [
   ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun"],
@@ -145,8 +152,11 @@ export function WorkspaceBoard() {
   const { data: preferences } = usePreferences();
   const stageMutation = useStageMutation();
   const taskMutation = useTaskMutation();
+  const openTaskDetail = useOpenTaskDetail();
 
   const [viewMode, setViewMode] = useState<ViewMode>("roadmap");
+  const [timelineScale, setTimelineScale] = useState<TimelineScale>("semestre");
+  const [weekOffset, setWeekOffset] = useState<number>(-1);
   const [didInitView, setDidInitView] = useState(false);
 
   useEffect(() => {
@@ -157,6 +167,9 @@ export function WorkspaceBoard() {
         Roadmap: "roadmap",
       };
       setViewMode(map[preferences.defaultView] ?? "roadmap");
+      if (preferences.roadmapPeriod === "Semanas") {
+        setTimelineScale("semanas");
+      }
       setDidInitView(true);
     }
   }, [preferences, didInitView]);
@@ -198,12 +211,46 @@ export function WorkspaceBoard() {
   const months = SEMESTER_MONTHS[semHalf];
   const semesterLabel = `${months[0]} – ${months[5]} ${semYear}`;
 
+  const weekColumns = useMemo(() => {
+    return Array.from({ length: 6 }, (_, i) => {
+      const startYmd = addDaysUtc(weekStart, (weekOffset + i) * 7);
+      const endYmd = addDaysUtc(startYmd, 6);
+      const label = shortDate(startYmd).replace(".", "");
+      return {
+        key: startYmd,
+        startYmd,
+        endYmd,
+        label,
+        subLabel: `Sem ${i + 1}`,
+        isCurrent: weekOffset + i === 0,
+      };
+    });
+  }, [weekStart, weekOffset]);
+
+  const weeksStartMs = parseDateUtc(weekColumns[0].startYmd);
+  const weeksEndMs = parseDateUtc(weekColumns[5].endYmd) + 86_399_999;
+  const weeksLabel = `${shortDate(weekColumns[0].startYmd).replace(".", "")} – ${shortDate(weekColumns[5].endYmd).replace(".", "")} ${weekColumns[5].endYmd.slice(0, 4)}`;
+
+  const activeStartMs = timelineScale === "semanas" ? weeksStartMs : semStartMs;
+  const activeEndMs = timelineScale === "semanas" ? weeksEndMs : semEndMs;
+  const periodLabel = timelineScale === "semanas" ? weeksLabel : semesterLabel;
+
   const isCurrentSemester =
     semYear === todayYear && semHalf === (todayMonth >= 7 ? 1 : 0);
   const currentMonthIdx = isCurrentSemester ? (todayMonth - 1) % 6 : -1;
-  const todayColPosition = isCurrentSemester
-    ? currentMonthIdx + Math.min(0.95, Math.max(0.05, todayDay / 31))
-    : null;
+  const currentWeekIdx = weekColumns.findIndex((w) => w.isCurrent);
+  const activeColIdx =
+    timelineScale === "semanas" ? currentWeekIdx : currentMonthIdx;
+
+  const todayMs = parseDateUtc(today) + 12 * 3_600_000;
+  const todayColPosition =
+    timelineScale === "semanas"
+      ? todayMs >= weeksStartMs && todayMs <= weeksEndMs
+        ? ((todayMs - weeksStartMs) / Math.max(1, weeksEndMs - weeksStartMs)) * 6
+        : null
+      : isCurrentSemester
+        ? currentMonthIdx + Math.min(0.95, Math.max(0.05, todayDay / 31))
+        : null;
   const todayBadgeLabel = `Hoje · ${shortDate(today).replace(".", "")}`;
 
   // Monta as entregas reais a partir das etapas e tarefas
@@ -263,8 +310,8 @@ export function WorkspaceBoard() {
           stage,
           idx,
           ordered.length,
-          semStartMs,
-          semEndMs,
+          activeStartMs,
+          activeEndMs,
         );
 
         out.push({
@@ -286,7 +333,7 @@ export function WorkspaceBoard() {
       });
     }
     return out;
-  }, [projects, stages, tasks, semStartMs, semEndMs, today]);
+  }, [projects, stages, tasks, activeStartMs, activeEndMs, today]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
 
@@ -327,7 +374,11 @@ export function WorkspaceBoard() {
   const activePopoverDelivery =
     filteredDeliveries.find((d) => d.stage.id === selectedStageId) ?? null;
 
-  const prevSemester = () => {
+  const prevPeriod = () => {
+    if (timelineScale === "semanas") {
+      setWeekOffset((w) => w - 6);
+      return;
+    }
     if (semHalf === 1) setSemHalf(0);
     else {
       setSemYear((y) => y - 1);
@@ -335,7 +386,11 @@ export function WorkspaceBoard() {
     }
   };
 
-  const nextSemester = () => {
+  const nextPeriod = () => {
+    if (timelineScale === "semanas") {
+      setWeekOffset((w) => w + 6);
+      return;
+    }
     if (semHalf === 0) setSemHalf(1);
     else {
       setSemYear((y) => y + 1);
@@ -343,9 +398,112 @@ export function WorkspaceBoard() {
     }
   };
 
-  const goTodaySemester = () => {
+  const goTodayPeriod = () => {
+    if (timelineScale === "semanas") {
+      setWeekOffset(-1);
+      return;
+    }
     setSemYear(todayYear);
     setSemHalf(todayMonth >= 7 ? 1 : 0);
+  };
+
+  const handleMoveDeliveryStatus = (
+    d: ComputedDelivery,
+    target: "todo" | "doing" | "done",
+  ) => {
+    const finite = d.tasks.filter((t) => t.recurrence === null);
+    if (finite.length === 0) {
+      taskMutation.mutate(
+        {
+          type: "create",
+          input: {
+            projectId: d.projectId,
+            stageId: d.stage.id,
+            title: d.stage.name,
+            status: target,
+            weight: 1,
+          },
+        },
+        {
+          onSuccess: () => toast("Status da entrega atualizado"),
+        },
+      );
+      return;
+    }
+    if (target === "done") {
+      for (const t of finite) {
+        if (t.status !== "done") {
+          taskMutation.mutate({
+            type: "update",
+            id: t.id,
+            patch: { status: "done" },
+          });
+        }
+      }
+      toast("Entrega marcada como concluída");
+      return;
+    }
+    if (target === "todo") {
+      for (const t of finite) {
+        if (t.status !== "todo") {
+          taskMutation.mutate({
+            type: "update",
+            id: t.id,
+            patch: { status: "todo" },
+          });
+        }
+      }
+      toast("Entrega movida para A fazer");
+      return;
+    }
+    // target === "doing"
+    const first = finite[0];
+    if (finite.every((t) => t.status === "done")) {
+      taskMutation.mutate({
+        type: "update",
+        id: finite[finite.length - 1].id,
+        patch: { status: "doing" },
+      });
+    } else if (!finite.some((t) => t.status === "doing")) {
+      taskMutation.mutate({
+        type: "update",
+        id: first.id,
+        patch: { status: "doing" },
+      });
+    }
+    toast("Entrega movida para Fazendo");
+  };
+
+  const handleMoveStageOrder = (stage: StageRow, direction: -1 | 1) => {
+    const projectStages = stages
+      .filter((s) => s.project_id === stage.project_id)
+      .sort((a, b) => a.position - b.position);
+    const idx = projectStages.findIndex((s) => s.id === stage.id);
+    const swapIdx = idx + direction;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= projectStages.length) return;
+    const ids = projectStages.map((s) => s.id);
+    [ids[idx], ids[swapIdx]] = [ids[swapIdx], ids[idx]];
+    stageMutation.mutate(
+      {
+        type: "reorder",
+        projectId: stage.project_id,
+        orderedIds: ids,
+      },
+      {
+        onSuccess: () => toast("Ordem das entregas atualizada"),
+        onError: () => toast.error("Não foi possível reordenar a entrega."),
+      },
+    );
+  };
+
+  const handleDeleteChecklistTask = (taskId: string) => {
+    taskMutation.mutate(
+      { type: "delete", id: taskId },
+      {
+        onSuccess: () => toast("Tarefa apagada"),
+        onError: () => toast.error("Não foi possível apagar a tarefa."),
+      },
+    );
   };
 
   const openCreateStageDialog = (defaultProjectId?: string) => {
@@ -602,10 +760,42 @@ export function WorkspaceBoard() {
           })}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Alternador de escala da linha do tempo: Semanas | Semestre */}
+          <div
+            role="group"
+            aria-label="Escala da linha do tempo"
+            className="flex items-center rounded-full bg-[#f0f1ed] p-1 gap-0.5"
+          >
+            {(
+              [
+                { id: "semanas", label: "Semanas" },
+                { id: "semestre", label: "Semestre" },
+              ] as const
+            ).map((opt) => {
+              const active = timelineScale === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTimelineScale(opt.id)}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    active
+                      ? "bg-[#191c18] text-white shadow-2xs"
+                      : "text-[#191c18] hover:bg-black/5",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
-            onClick={goTodaySemester}
+            onClick={goTodayPeriod}
             className="rounded-full bg-[#f0f1ed] px-3.5 py-1.5 text-xs font-medium text-[#191c18] hover:bg-[#e4e6e0] transition-colors cursor-pointer"
           >
             Hoje
@@ -614,17 +804,25 @@ export function WorkspaceBoard() {
           <div className="flex items-center gap-1.5 rounded-full bg-[#f0f1ed] px-2 py-1 text-xs font-medium text-[#191c18]">
             <button
               type="button"
-              onClick={prevSemester}
-              aria-label="Semestre anterior"
+              onClick={prevPeriod}
+              aria-label={
+                timelineScale === "semanas"
+                  ? "Semanas anteriores"
+                  : "Semestre anterior"
+              }
               className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#191c18] shadow-2xs hover:bg-black/5 cursor-pointer"
             >
               <Icon name="chevron_left" size={20} />
             </button>
-            <span className="px-2">{semesterLabel}</span>
+            <span className="px-2">{periodLabel}</span>
             <button
               type="button"
-              onClick={nextSemester}
-              aria-label="Próximo semestre"
+              onClick={nextPeriod}
+              aria-label={
+                timelineScale === "semanas"
+                  ? "Próximas semanas"
+                  : "Próximo semestre"
+              }
               className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#191c18] shadow-2xs hover:bg-black/5 cursor-pointer"
             >
               <Icon name="chevron_right" size={20} />
@@ -661,12 +859,12 @@ export function WorkspaceBoard() {
       {projects.length > 0 && viewMode === "roadmap" && (
         <div className="relative rounded-[24px] bg-[#f0f1ed] p-4 sm:p-5 overflow-x-auto">
           <div className="min-w-[820px] relative">
-            {/* Destaque de fundo do mês atual */}
-            {currentMonthIdx >= 0 && (
+            {/* Destaque de fundo do período atual (mês ou semana) */}
+            {activeColIdx >= 0 && (
               <div
                 className="pointer-events-none absolute top-0 bottom-0 rounded-[18px] bg-white/85 shadow-2xs"
                 style={{
-                  left: `calc(148px + (100% - 148px) * (${currentMonthIdx} / 6))`,
+                  left: `calc(148px + (100% - 148px) * (${activeColIdx} / 6))`,
                   width: "calc((100% - 148px) / 6)",
                 }}
               />
@@ -689,23 +887,40 @@ export function WorkspaceBoard() {
               </div>
             )}
 
-            {/* Cabeçalho das colunas (Projetos + Meses) */}
+            {/* Cabeçalho das colunas (Projetos + Meses ou Semanas) */}
             <div className="relative z-10 flex items-center pb-3 text-[11px] font-medium text-[#777b74]">
               <div className="w-[148px] shrink-0 pl-2">Projetos</div>
               <div className="grid flex-1 grid-cols-6">
-                {months.map((m, idx) => (
-                  <div
-                    key={m}
-                    className={cn(
-                      "px-2",
-                      idx === currentMonthIdx
-                        ? "font-semibold text-[#191c18]"
-                        : "text-[#777b74]",
-                    )}
-                  >
-                    {m}
-                  </div>
-                ))}
+                {timelineScale === "semanas"
+                  ? weekColumns.map((w, idx) => (
+                      <div
+                        key={w.key}
+                        className={cn(
+                          "px-2 flex flex-col",
+                          idx === activeColIdx
+                            ? "font-semibold text-[#191c18]"
+                            : "text-[#777b74]",
+                        )}
+                      >
+                        <span className="text-[10px] opacity-75">
+                          {w.subLabel}
+                        </span>
+                        <span>{w.label}</span>
+                      </div>
+                    ))
+                  : months.map((m, idx) => (
+                      <div
+                        key={m}
+                        className={cn(
+                          "px-2",
+                          idx === activeColIdx
+                            ? "font-semibold text-[#191c18]"
+                            : "text-[#777b74]",
+                        )}
+                      >
+                        {m}
+                      </div>
+                    ))}
               </div>
             </div>
 
@@ -961,34 +1176,58 @@ export function WorkspaceBoard() {
                 </div>
 
                 {/* Checklist real de tarefas da entrega */}
-                <div className="mt-3.5 flex flex-col gap-1.5 max-h-44 overflow-y-auto">
+                <div className="mt-3.5 flex flex-col gap-1.5 max-h-48 overflow-y-auto">
                   {activePopoverDelivery.tasks.map((task) => {
                     const isDone = task.status === "done";
                     return (
-                      <button
+                      <div
                         key={task.id}
-                        type="button"
-                        onClick={() => handleToggleChecklistTask(task)}
-                        className="flex items-center gap-2.5 rounded-[12px] bg-[#f0f1ed] px-3 py-2 text-left text-xs transition-colors hover:bg-[#e6e8e2] cursor-pointer"
+                        className="group flex items-center gap-1.5 rounded-[12px] bg-[#f0f1ed] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[#e6e8e2]"
                       >
-                        {isDone ? (
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[#35815a]">
-                            <Icon name="check" size={20} />
-                          </span>
-                        ) : (
-                          <span className="h-4 w-4 shrink-0 rounded-full border border-black/20 bg-white" />
-                        )}
-                        <span
-                          className={cn(
-                            "truncate",
-                            isDone
-                              ? "line-through text-[#777b74]"
-                              : "font-medium text-[#191c18]",
-                          )}
+                        <button
+                          type="button"
+                          onClick={() => handleToggleChecklistTask(task)}
+                          className="flex flex-1 min-w-0 items-center gap-2 text-left cursor-pointer py-0.5"
                         >
-                          {task.title}
-                        </span>
-                      </button>
+                          {isDone ? (
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center text-[#35815a]">
+                              <Icon name="check" size={20} />
+                            </span>
+                          ) : (
+                            <span className="h-4 w-4 shrink-0 rounded-full border border-black/20 bg-white" />
+                          )}
+                          <span
+                            className={cn(
+                              "truncate",
+                              isDone
+                                ? "line-through text-[#777b74]"
+                                : "font-medium text-[#191c18]",
+                            )}
+                          >
+                            {task.title}
+                          </span>
+                        </button>
+                        {openTaskDetail && (
+                          <button
+                            type="button"
+                            onClick={() => openTaskDetail(task.id)}
+                            aria-label={`Editar tarefa ${task.title}`}
+                            title="Editar ou mover tarefa"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#777b74] hover:bg-white hover:text-[#191c18] cursor-pointer"
+                          >
+                            <Icon name="edit_note" size={20} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteChecklistTask(task.id)}
+                          aria-label={`Apagar tarefa ${task.title}`}
+                          title="Apagar tarefa"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#777b74] hover:bg-white hover:text-error cursor-pointer"
+                        >
+                          <Icon name="delete" size={20} />
+                        </button>
+                      </div>
                     );
                   })}
 
@@ -1653,25 +1892,95 @@ export function WorkspaceBoard() {
                   />
                 </div>
               )}
-              <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="stage-end-input"
-                  className="text-xs font-semibold text-[#191c18]"
-                >
-                  {stageKind === "milestone"
-                    ? "Data do marco"
-                    : "Prazo final"}
-                </label>
-                <Input
-                  id="stage-end-input"
-                  type="date"
-                  value={stageEnd}
-                  onChange={(e) => setStageEnd(e.target.value)}
-                />
-              </div>
-            </div>
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="stage-end-input"
+                      className="text-xs font-semibold text-[#191c18]"
+                    >
+                      {stageKind === "milestone"
+                        ? "Data do marco"
+                        : "Prazo final"}
+                    </label>
+                    <Input
+                      id="stage-end-input"
+                      type="date"
+                      value={stageEnd}
+                      onChange={(e) => setStageEnd(e.target.value)}
+                    />
+                  </div>
+                </div>
 
-            <DialogFooter className="flex items-center justify-between gap-2">
+                {editingStage && (
+                  <div className="flex flex-col gap-3 rounded-[16px] bg-[#f0f1ed] p-3">
+                    {stageKind === "stage" && (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#191c18]">
+                          Mover status
+                        </span>
+                        <div className="flex items-center gap-1">
+                          {(
+                            [
+                              { id: "todo", label: "A fazer", dot: "bg-[#ffd238]" },
+                              { id: "doing", label: "Fazendo", dot: "bg-[#54bfed]" },
+                              { id: "done", label: "Feito", dot: "bg-[#a5ed52]" },
+                            ] as const
+                          ).map((st) => {
+                            const d = allDeliveries.find(
+                              (item) => item.stage.id === editingStage.id,
+                            );
+                            const active = d?.status === st.id;
+                            return (
+                              <button
+                                key={st.id}
+                                type="button"
+                                onClick={() =>
+                                  d && handleMoveDeliveryStatus(d, st.id)
+                                }
+                                className={cn(
+                                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer",
+                                  active
+                                    ? "bg-[#191c18] text-white"
+                                    : "bg-white text-[#191c18] hover:bg-black/5",
+                                )}
+                              >
+                                <span
+                                  className={cn("h-1.5 w-1.5 rounded-full", st.dot)}
+                                />
+                                <span>{st.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#191c18]">
+                        Posição no projeto
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleMoveStageOrder(editingStage, -1)}
+                          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#191c18] hover:bg-black/5 cursor-pointer"
+                        >
+                          <Icon name="chevron_left" size={20} />
+                          <span>Mover antes</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleMoveStageOrder(editingStage, 1)}
+                          className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#191c18] hover:bg-black/5 cursor-pointer"
+                        >
+                          <span>Mover depois</span>
+                          <Icon name="chevron_right" size={20} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <DialogFooter className="flex items-center justify-between gap-2">
               {editingStage ? (
                 <Button
                   type="button"

@@ -1,10 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CaptureDialog } from "@/components/inbox/CaptureDialog";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { SearchCommand } from "@/components/search/SearchCommand";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { queryKeys } from "@/lib/data/query-keys";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,8 +46,10 @@ export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
   };
 
   const displayTitle = title || routeInfo.title;
+  const isProjectDetailRoute =
+    pathname.startsWith("/projetos/") && pathname !== "/projetos";
   const isWorkspaceRoute =
-    pathname.startsWith("/projetos") || pathname.startsWith("/design/workspace");
+    pathname === "/projetos" || pathname.startsWith("/design/workspace");
 
   return (
     <header className="flex flex-col gap-5 pt-1 pb-6">
@@ -93,57 +102,77 @@ export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
       </div>
 
       {/* Linha 2: Título da Página, Período e Ações Rápidas */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-        {/* Identidade da Tela / Workspace */}
-        <div className="flex items-center gap-5">
-          <h1 className="text-[38px] leading-none font-normal tracking-tight text-[#171916]">
-            {displayTitle}
-          </h1>
+      {!isProjectDetailRoute && (
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+          {/* Identidade da Tela / Workspace */}
+          <div className="flex items-center gap-5">
+            <h1 className="text-[38px] leading-none font-normal tracking-tight text-[#171916]">
+              {displayTitle}
+            </h1>
 
-          {/* Badge de Período do Semestre */}
+            {/* Badge de Período do Semestre */}
+            {isWorkspaceRoute && (
+              <div className="flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-[#171916] shadow-2xs border border-black/5 hover:bg-[#fafbf8] transition-colors select-none">
+                <span className="h-2 w-2 rounded-full bg-[#54bfed]" />
+                <span>2º semestre 2026</span>
+              </div>
+            )}
+          </div>
+
+          {/* Ações do Topo (exclusivas do Workspace no Figma) */}
           {isWorkspaceRoute && (
-            <div className="flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-xs font-medium text-[#171916] shadow-2xs border border-black/5 hover:bg-[#fafbf8] cursor-pointer transition-colors select-none">
-              <span className="h-2 w-2 rounded-full bg-[#54bfed]" />
-              <span>2º semestre 2026</span>
-              <Icon name="expand_more" size={20} className="text-[#777b74]" />
+            <div className="flex items-center gap-2.5">
+              {/* Botão Capturar */}
+              <button
+                type="button"
+                onClick={() => setCaptureOpen(true)}
+                className="flex items-center gap-1.5 rounded-full bg-[#e6e8e2] px-4.5 py-2.5 text-[13px] font-medium text-[#171916] hover:bg-[#dcdfd7] transition-colors cursor-pointer"
+              >
+                <Icon name="add" size={20} />
+                <span>Capturar</span>
+              </button>
+
+              {/* Botão Novo Projeto */}
+              <NewProjectDialog
+                trigger={
+                  <span className="flex items-center gap-1.5 rounded-full bg-[#191c18] px-5 py-2.5 text-[13px] font-medium text-white shadow-xs hover:bg-black transition-colors cursor-pointer">
+                    <Icon name="add" size={20} className="text-white" />
+                    <span>Novo projeto</span>
+                  </span>
+                }
+              />
+
+              {/* Menu de mais opções */}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Mais opções"
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#171916] shadow-2xs border border-black/5 hover:bg-black/5 transition-colors cursor-pointer"
+                >
+                  <Icon name="more_vert" size={20} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setCaptureOpen(true)}>
+                    <Icon name="inbox" />
+                    Capturar ideia
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/todas" />}>
+                    <Icon name="checklist" />
+                    Todas as tarefas
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/kanban" />}>
+                    <Icon name="view_kanban" />
+                    Kanban geral
+                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/configuracoes" />}>
+                    <Icon name="settings" />
+                    Configurações
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           )}
         </div>
-
-        {/* Ações do Topo (exclusivas do Workspace no Figma) */}
-        {isWorkspaceRoute && (
-          <div className="flex items-center gap-2.5">
-            {/* Botão Capturar */}
-            <button
-              type="button"
-              onClick={() => setCaptureOpen(true)}
-              className="flex items-center gap-1.5 rounded-full bg-[#e6e8e2] px-4.5 py-2.5 text-[13px] font-medium text-[#171916] hover:bg-[#dcdfd7] transition-colors cursor-pointer"
-            >
-              <Icon name="add" size={20} />
-              <span>Capturar</span>
-            </button>
-
-            {/* Botão Nova Entrega / Projeto */}
-            <NewProjectDialog
-              trigger={
-                <span className="flex items-center gap-1.5 rounded-full bg-[#191c18] px-5 py-2.5 text-[13px] font-medium text-white shadow-xs hover:bg-black transition-colors cursor-pointer">
-                  <Icon name="add" size={20} className="text-white" />
-                  <span>Nova entrega</span>
-                </span>
-              }
-            />
-
-            {/* Menu de mais opções */}
-            <button
-              type="button"
-              aria-label="Mais opções"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#171916] shadow-2xs border border-black/5 hover:bg-black/5 transition-colors"
-            >
-              <Icon name="more_vert" size={20} />
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       <CaptureDialog
         open={captureOpen}

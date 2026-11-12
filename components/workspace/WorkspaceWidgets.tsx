@@ -16,15 +16,36 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
+import { Input } from "@/components/ui/input";
 import {
+  useCategories,
+  useDeleteProject,
+  useUpdateProject,
   useWeeklyFocusMutation,
   useWorkspaceData,
 } from "@/lib/data/hooks";
+import type { ProjectRow, ProjectStatus } from "@/lib/data/mappers";
 import { ICON_NAMES, type IconName } from "@/lib/design/icons";
 import { shortDate, todayInSaoPaulo, weekRange } from "@/lib/domain/dates";
 import { cn } from "@/lib/utils";
 
 const VALID_ICONS = new Set<string>(ICON_NAMES);
+const PROJECT_ICONS: IconName[] = [
+  "work",
+  "language",
+  "dashboard",
+  "widgets",
+  "school",
+  "folder",
+  "checklist",
+  "edit_note",
+];
+const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
+  { value: "active", label: "Ativo" },
+  { value: "paused", label: "Pausado" },
+  { value: "done", label: "Concluído" },
+  { value: "archived", label: "Arquivado" },
+];
 
 export function toProjectIcon(icon: string | null | undefined): IconName {
   if (icon && VALID_ICONS.has(icon)) return icon as IconName;
@@ -41,11 +62,67 @@ export function WorkspaceWidgets() {
   const today = useToday();
   const weekStart = weekRange(today).start;
   const { data } = useWorkspaceData(weekStart);
+  const { data: categories = [] } = useCategories();
   const saveFocus = useWeeklyFocusMutation();
+  const updateProject = useUpdateProject();
+  const deleteProject = useDeleteProject();
 
   const projects = data?.projects ?? [];
   const stages = data?.stages ?? [];
   const weeklyFocus = data?.weeklyFocus ?? null;
+
+  const [editingProject, setEditingProject] = useState<ProjectRow | null>(null);
+  const [projName, setProjName] = useState("");
+  const [projIcon, setProjIcon] = useState<IconName>("work");
+  const [projCategoryId, setProjCategoryId] = useState<string>("");
+  const [projDeadline, setProjDeadline] = useState<string>("");
+  const [projStatus, setProjStatus] = useState<ProjectStatus>("active");
+
+  const openEditProject = (project: ProjectRow) => {
+    setEditingProject(project);
+    setProjName(project.name);
+    setProjIcon(toProjectIcon(project.icon));
+    setProjCategoryId(project.category_id ?? "");
+    setProjDeadline(project.deadline ?? "");
+    setProjStatus((project.status as ProjectStatus) || "active");
+  };
+
+  const handleSaveProject = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingProject) return;
+    const trimmed = projName.trim();
+    if (!trimmed) return;
+    updateProject.mutate(
+      {
+        id: editingProject.id,
+        patch: {
+          name: trimmed,
+          icon: projIcon,
+          categoryId: projCategoryId || null,
+          deadline: projDeadline || null,
+          status: projStatus,
+        },
+      },
+      {
+        onSuccess: () => {
+          setEditingProject(null);
+          toast("Projeto atualizado");
+        },
+        onError: () => toast.error("Não foi possível atualizar o projeto."),
+      },
+    );
+  };
+
+  const handleDeleteProject = () => {
+    if (!editingProject) return;
+    deleteProject.mutate(editingProject.id, {
+      onSuccess: () => {
+        setEditingProject(null);
+        toast("Projeto apagado");
+      },
+      onError: () => toast.error("Não foi possível apagar o projeto."),
+    });
+  };
 
   // Resolve o projeto e a etapa em foco na semana (ou o primeiro projeto ativo como padrão)
   const focusedProject =
@@ -268,18 +345,20 @@ export function WorkspaceWidgets() {
               const { progress, segments } = project;
               const isFocused = focusedProject?.id === project.id;
               return (
-                <Link
+                <div
                   key={project.id}
-                  href={`/projetos/${project.id}`}
                   className={cn(
-                    "group flex flex-col gap-3 rounded-[18px] bg-white p-3.5 shadow-xs border transition-all",
+                    "group relative flex flex-col gap-3 rounded-[18px] bg-white p-3.5 shadow-xs border transition-all",
                     isFocused
                       ? "border-[#191c18]/25"
                       : "border-black/5 hover:border-black/15",
                   )}
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={`/projetos/${project.id}`}
+                      className="flex items-center gap-3 min-w-0 flex-1"
+                    >
                       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f1ed] text-[#171916] group-hover:scale-105 transition-transform">
                         <Icon name={icon} size={20} />
                       </div>
@@ -291,44 +370,56 @@ export function WorkspaceWidgets() {
                           {formatUpdatedAt(project.updated_at, today)}
                         </span>
                       </div>
+                    </Link>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="text-sm font-bold text-[#171916]">
+                        {progress}%
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Editar projeto ${project.name}`}
+                        onClick={() => openEditProject(project)}
+                        className="flex h-7 w-7 items-center justify-center rounded-full text-[#777b74] hover:bg-[#f0f1ed] hover:text-[#171916] cursor-pointer"
+                      >
+                        <Icon name="more_vert" size={20} />
+                      </button>
                     </div>
-                    <span className="text-sm font-bold text-[#171916] shrink-0">
-                      {progress}%
-                    </span>
                   </div>
 
                   {/* Barra de Progresso Segmentada */}
-                  <div
-                    role="progressbar"
-                    aria-label={`Progresso de ${project.name}: ${progress}%`}
-                    aria-valuenow={progress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#f0f1ed]"
-                  >
-                    {segments.done > 0 && (
-                      <div
-                        style={{ width: `${segments.done}%` }}
-                        className="bg-[#a5ed52] transition-all"
-                        title="Concluído"
-                      />
-                    )}
-                    {segments.inProgress > 0 && (
-                      <div
-                        style={{ width: `${segments.inProgress}%` }}
-                        className="bg-[#54bfed] transition-all"
-                        title="Em andamento"
-                      />
-                    )}
-                    {segments.todo > 0 && (
-                      <div
-                        style={{ width: `${segments.todo}%` }}
-                        className="bg-[#ffd238] transition-all"
-                        title="A fazer"
-                      />
-                    )}
-                  </div>
-                </Link>
+                  <Link href={`/projetos/${project.id}`} className="block">
+                    <div
+                      role="progressbar"
+                      aria-label={`Progresso de ${project.name}: ${progress}%`}
+                      aria-valuenow={progress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#f0f1ed]"
+                    >
+                      {segments.done > 0 && (
+                        <div
+                          style={{ width: `${segments.done}%` }}
+                          className="bg-[#a5ed52] transition-all"
+                          title="Concluído"
+                        />
+                      )}
+                      {segments.inProgress > 0 && (
+                        <div
+                          style={{ width: `${segments.inProgress}%` }}
+                          className="bg-[#54bfed] transition-all"
+                          title="Em andamento"
+                        />
+                      )}
+                      {segments.todo > 0 && (
+                        <div
+                          style={{ width: `${segments.todo}%` }}
+                          className="bg-[#ffd238] transition-all"
+                          title="A fazer"
+                        />
+                      )}
+                    </div>
+                  </Link>
+                </div>
               );
             })}
           </div>
@@ -349,6 +440,158 @@ export function WorkspaceWidgets() {
           }
         />
       </div>
+
+      {/* Diálogo para Editar / Mover / Apagar Projeto */}
+      <Dialog
+        open={editingProject !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditingProject(null);
+        }}
+      >
+        <DialogContent>
+          <form onSubmit={handleSaveProject} className="flex flex-col gap-4">
+            <DialogHeader>
+              <DialogTitle>Editar projeto</DialogTitle>
+              <DialogDescription>
+                Altere o nome, o ícone, a categoria, o prazo ou o status do
+                projeto.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="edit-proj-name"
+                className="text-xs font-semibold text-[#191c18]"
+              >
+                Nome do projeto
+              </label>
+              <Input
+                id="edit-proj-name"
+                value={projName}
+                onChange={(e) => setProjName(e.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#191c18]">Ícone</span>
+              <div className="flex flex-wrap gap-1.5">
+                {PROJECT_ICONS.map((ic) => (
+                  <button
+                    key={ic}
+                    type="button"
+                    onClick={() => setProjIcon(ic)}
+                    aria-label={`Ícone ${ic}`}
+                    aria-pressed={projIcon === ic}
+                    className={cn(
+                      "flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer",
+                      projIcon === ic
+                        ? "border-[#191c18] bg-[#191c18] text-white"
+                        : "border-black/10 bg-[#f0f1ed] text-[#191c18] hover:bg-[#e4e6e0]",
+                    )}
+                  >
+                    <Icon name={ic} size={20} />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {categories.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-[#191c18]">
+                  Categoria
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setProjCategoryId("")}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                      projCategoryId === ""
+                        ? "bg-[#191c18] text-white"
+                        : "bg-[#f0f1ed] text-[#191c18] hover:bg-[#e4e6e0]",
+                    )}
+                  >
+                    Sem categoria
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setProjCategoryId(cat.id)}
+                      className={cn(
+                        "rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                        projCategoryId === cat.id
+                          ? "bg-[#191c18] text-white"
+                          : "bg-[#f0f1ed] text-[#191c18] hover:bg-[#e4e6e0]",
+                      )}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-[#191c18]">
+                Status
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {STATUS_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setProjStatus(opt.value)}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                      projStatus === opt.value
+                        ? "bg-[#191c18] text-white"
+                        : "bg-[#f0f1ed] text-[#191c18] hover:bg-[#e4e6e0]",
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="edit-proj-deadline"
+                className="text-xs font-semibold text-[#191c18]"
+              >
+                Prazo (opcional)
+              </label>
+              <Input
+                id="edit-proj-deadline"
+                type="date"
+                value={projDeadline}
+                onChange={(e) => setProjDeadline(e.target.value)}
+              />
+            </div>
+
+            <DialogFooter className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="text"
+                onClick={handleDeleteProject}
+                disabled={deleteProject.isPending}
+                className="text-error mr-auto"
+              >
+                Apagar projeto
+              </Button>
+              <div className="flex items-center gap-2">
+                <DialogClose render={<Button type="button" variant="text" />}>
+                  Cancelar
+                </DialogClose>
+                <Button type="submit" disabled={updateProject.isPending}>
+                  Salvar
+                </Button>
+              </div>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </aside>
   );
 }

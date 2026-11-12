@@ -2,9 +2,18 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { toast } from "sonner";
 import { WeightBadge } from "@/components/m3/weight-badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
+import { useTaskMutation } from "@/lib/data/hooks";
 import type { BoardTask } from "@/lib/data/board";
 import { cn } from "@/lib/utils";
 import { TagLabel } from "./TagLabel";
@@ -19,6 +28,7 @@ type KanbanCardProps = {
 
 /** Card do kanban: título, peso, "Aguardando", etiquetas e (no geral) o projeto. */
 export function KanbanCard({ task, showProject, onOpen }: KanbanCardProps) {
+  const mutation = useTaskMutation();
   const {
     attributes,
     listeners,
@@ -55,7 +65,7 @@ export function KanbanCard({ task, showProject, onOpen }: KanbanCardProps) {
       <Card
         variant="elevated"
         className={cn(
-          "gap-2 py-2 pr-3 pl-1",
+          "gap-2 rounded-[18px] border border-black/5 bg-white py-2.5 pr-3 pl-1 shadow-2xs",
           isDragging && "shadow-elevation-3",
         )}
       >
@@ -71,17 +81,58 @@ export function KanbanCard({ task, showProject, onOpen }: KanbanCardProps) {
             <Icon name="drag_indicator" size={20} />
           </button>
           <div className="flex min-w-0 flex-1 flex-col gap-2 pt-2">
-            {onOpen ? (
-              <button
-                type="button"
-                onClick={() => onOpen(task.id)}
-                className="w-full cursor-pointer text-left"
-              >
-                {title}
-              </button>
-            ) : (
-              title
-            )}
+            <div className="flex items-start justify-between gap-1">
+              {onOpen ? (
+                <button
+                  type="button"
+                  onClick={() => onOpen(task.id)}
+                  className="min-w-0 flex-1 cursor-pointer text-left"
+                >
+                  {title}
+                </button>
+              ) : (
+                <div className="min-w-0 flex-1">{title}</div>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="text"
+                      size="icon"
+                      className="-mt-1 -mr-1 size-7 text-on-surface-variant"
+                    />
+                  }
+                >
+                  <Icon
+                    name="more_vert"
+                    size={20}
+                    label={`Mais ações para ${task.title}`}
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {onOpen && (
+                    <DropdownMenuItem onClick={() => onOpen(task.id)}>
+                      <Icon name="edit" />
+                      Editar ou mover tarefa
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() =>
+                      mutation
+                        .mutateAsync({ type: "delete", id: task.id })
+                        .then(
+                          () => toast("Tarefa apagada."),
+                          () => toast.error("Não foi possível apagar a tarefa."),
+                        )
+                    }
+                  >
+                    <Icon name="delete" />
+                    Apagar tarefa
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
             {showProject && (
               <p className="text-label-m break-words text-on-surface-variant">
                 {task.projectName}

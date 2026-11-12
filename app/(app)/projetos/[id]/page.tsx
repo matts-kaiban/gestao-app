@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Projeto · Gestão App" };
 // do TanStack Query (useProjectBundle).
 export default function ProjetoPage() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <div className="flex w-full flex-col gap-6 pb-8">
       <Suspense
         fallback={
           <p role="status" className="text-body-l text-on-surface-variant">

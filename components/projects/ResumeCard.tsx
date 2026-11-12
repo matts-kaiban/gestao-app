@@ -95,15 +95,15 @@ export function ResumeCard({ projectId }: { projectId: string }) {
 
   return (
     <section aria-labelledby="resume-title" className="flex flex-col gap-2">
-      <Card className="bg-primary-container px-4 text-on-primary-container sm:flex-row sm:items-center sm:justify-between">
+      <Card className="rounded-[30px] border border-black/5 bg-[#fafbf8] p-6 text-[#191c18] shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="resume-title" className="text-title-s">
+          <h2 id="resume-title" className="text-sm font-semibold text-[#191c18]">
             Onde você parou
           </h2>
-          <p className="text-body-l break-words">
+          <p className="text-base font-medium text-[#191c18] break-words">
             {note ? note.text : "Nenhuma nota ainda"}
           </p>
-          <p className="text-body-s">
+          <p className="text-xs text-[#777b74]">
             {note && (
               <>Nota de {noteDate.format(new Date(note.created_at))} · </>
             )}
@@ -116,7 +116,7 @@ export function ResumeCard({ projectId }: { projectId: string }) {
           {inSession && (
             <p
               data-testid="session-chip"
-              className="mt-1 inline-flex h-8 items-center gap-2 self-start rounded-m3-sm bg-secondary-container px-3 text-label-l text-on-secondary-container"
+              className="mt-1 inline-flex h-8 items-center gap-2 self-start rounded-full bg-[#e6f4ea] px-3 text-xs font-semibold text-[#35815a]"
             >
               <Icon name="play_arrow" size={20} />
               Em sessão desde{" "}
@@ -131,7 +131,11 @@ export function ResumeCard({ projectId }: { projectId: string }) {
               Encerrar sessão
             </Button>
           )}
-          <Button onClick={onContinue} disabled={start.isPending}>
+          <Button
+            onClick={onContinue}
+            disabled={start.isPending}
+            className="rounded-full bg-[#191c18] text-white hover:bg-black"
+          >
             <Icon name="play_arrow" size={20} />
             Continuar
           </Button>

@@ -32,8 +32,15 @@ import {
 } from "@/components/ui/drawer";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { useTaskDetail, useTaskDetailMutation } from "@/lib/data/hooks";
+import {
+  useProjectBundle,
+  useProjects,
+  useTaskDetail,
+  useTaskDetailMutation,
+  useTaskMutation,
+} from "@/lib/data/hooks";
 import type { TaskDetail, TaskPatch } from "@/lib/data/tasks";
+import { cn } from "@/lib/utils";
 import { KANBAN_COLUMNS } from "@/lib/domain/kanban";
 import {
   formToRecurrence,
@@ -87,7 +94,7 @@ export function TaskDetailSheet({ taskId, onClose }: TaskDetailSheetProps) {
     if (!next) onClose();
   };
   const body = shownId ? (
-    <TaskDetailBody key={shownId} taskId={shownId} />
+    <TaskDetailBody key={shownId} taskId={shownId} onClose={onClose} />
   ) : null;
   const closeButton = (
     <Button variant="text" size="icon" className="text-on-surface-variant" />
@@ -96,14 +103,16 @@ export function TaskDetailSheet({ taskId, onClose }: TaskDetailSheetProps) {
   if (wide) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogSideSheetContent>
-          <div className="flex shrink-0 items-center gap-2 py-3 pr-3 pl-6">
-            <DialogTitle className="flex-1 text-title-l">{TITLE}</DialogTitle>
+        <DialogSideSheetContent className="bg-[#fafbf8] border-l border-black/5">
+          <div className="flex shrink-0 items-center gap-2 py-4 pr-3 pl-6 border-b border-black/5">
+            <DialogTitle className="flex-1 text-lg font-semibold text-[#191c18]">
+              {TITLE}
+            </DialogTitle>
             <DialogClose render={closeButton}>
               <Icon name="close" label="Fechar" />
             </DialogClose>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-6 pb-6">
+          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-6 py-5">
             {body}
           </div>
         </DialogSideSheetContent>
@@ -113,9 +122,11 @@ export function TaskDetailSheet({ taskId, onClose }: TaskDetailSheetProps) {
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent>
-        <DrawerHeader className="flex-row items-center gap-2">
-          <DrawerTitle className="flex-1">{TITLE}</DrawerTitle>
+      <DrawerContent className="bg-[#fafbf8]">
+        <DrawerHeader className="flex-row items-center gap-2 border-b border-black/5">
+          <DrawerTitle className="flex-1 text-lg font-semibold text-[#191c18]">
+            {TITLE}
+          </DrawerTitle>
           <DrawerClose render={closeButton}>
             <Icon name="close" label="Fechar" />
           </DrawerClose>
@@ -126,7 +137,13 @@ export function TaskDetailSheet({ taskId, onClose }: TaskDetailSheetProps) {
   );
 }
 
-function TaskDetailBody({ taskId }: { taskId: string }) {
+function TaskDetailBody({
+  taskId,
+  onClose,
+}: {
+  taskId: string;
+  onClose: () => void;
+}) {
   const { data, isPending, isError, refetch } = useTaskDetail(taskId);
   if (isPending) {
     return (
@@ -147,7 +164,7 @@ function TaskDetailBody({ taskId }: { taskId: string }) {
       </div>
     );
   }
-  return <TaskDetailForm detail={data} />;
+  return <TaskDetailForm detail={data} onClose={onClose} />;
 }
 
 function Section({
@@ -163,7 +180,10 @@ function Section({
   const id = headingId ?? fallbackId;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h3 id={id} className="text-title-s text-on-surface-variant">
+      <h3
+        id={id}
+        className="text-xs font-semibold tracking-tight text-[#777b74]"
+      >
         {title}
       </h3>
       {children}
@@ -194,8 +214,20 @@ const sameRecurrence = (a: Recurrence | null, b: Recurrence | null) =>
 const formatDueDate = (date: string) =>
   format(parseISO(date), "EEE, d 'de' MMM 'de' yyyy", { locale: ptBR });
 
-function TaskDetailForm({ detail }: { detail: TaskDetail }) {
+function TaskDetailForm({
+  detail,
+  onClose,
+}: {
+  detail: TaskDetail;
+  onClose: () => void;
+}) {
   const mutation = useTaskDetailMutation(detail.id);
+  const taskMutation = useTaskMutation();
+  const { data: projects = [] } = useProjects({ status: ["active", "paused"] });
+  const { data: projectBundle } = useProjectBundle(detail.projectId ?? "");
+  const projectStages = detail.projectId
+    ? [...(projectBundle?.stages ?? [])].sort((a, b) => a.position - b.position)
+    : [];
   const descriptionId = useId();
   const [title, setTitle] = useState(detail.title);
   const [waitingWho, setWaitingWho] = useState(detail.waitingOn ?? "");
@@ -298,6 +330,116 @@ function TaskDetailForm({ detail }: { detail: TaskDetail }) {
             save({ status }, "Não foi possível mudar o status.")
           }
         />
+      </Section>
+
+      <Section title="Projeto e entrega">
+        <div className="flex flex-col gap-2.5 rounded-[18px] bg-[#f0f1ed] p-3">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-medium text-[#777b74]">
+              Mover para projeto
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (detail.projectId !== null) {
+                    save(
+                      { projectId: null, stageId: null },
+                      "Não foi possível mover a tarefa.",
+                    );
+                  }
+                }}
+                className={cn(
+                  "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                  detail.projectId === null
+                    ? "bg-[#191c18] text-white shadow-2xs"
+                    : "bg-white text-[#191c18] hover:bg-black/5",
+                )}
+              >
+                Sem projeto (avulsa)
+              </button>
+              {projects.map((p) => {
+                const active = detail.projectId === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      if (!active) {
+                        save(
+                          { projectId: p.id, stageId: null },
+                          "Não foi possível mover a tarefa.",
+                        );
+                      }
+                    }}
+                    className={cn(
+                      "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                      active
+                        ? "bg-[#191c18] text-white shadow-2xs"
+                        : "bg-white text-[#191c18] hover:bg-black/5",
+                    )}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {detail.projectId && projectStages.length > 0 && (
+            <div className="flex flex-col gap-1.5 pt-1 border-t border-black/5">
+              <span className="text-[11px] font-medium text-[#777b74]">
+                Entrega / Etapa
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (detail.stageId !== null) {
+                      save(
+                        { stageId: null },
+                        "Não foi possível mover a tarefa.",
+                      );
+                    }
+                  }}
+                  className={cn(
+                    "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    detail.stageId === null
+                      ? "bg-[#191c18] text-white shadow-2xs"
+                      : "bg-white text-[#191c18] hover:bg-black/5",
+                  )}
+                >
+                  Sem etapa
+                </button>
+                {projectStages.map((st) => {
+                  const active = detail.stageId === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        if (!active) {
+                          save(
+                            { stageId: st.id },
+                            "Não foi possível mover a tarefa.",
+                          );
+                        }
+                      }}
+                      className={cn(
+                        "rounded-full px-3 py-1 text-xs font-medium transition-colors cursor-pointer",
+                        active
+                          ? "bg-[#191c18] text-white shadow-2xs"
+                          : "bg-white text-[#191c18] hover:bg-black/5",
+                      )}
+                    >
+                      {st.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
       </Section>
 
       <Section title="Data">
@@ -462,6 +604,29 @@ function TaskDetailForm({ detail }: { detail: TaskDetail }) {
       <Section title="Anexos">
         <Attachments taskId={detail.id} />
       </Section>
+
+      <div className="pt-2 border-t border-black/5 flex justify-end">
+        <Button
+          type="button"
+          variant="text"
+          className="text-error"
+          disabled={taskMutation.isPending}
+          onClick={() => {
+            taskMutation
+              .mutateAsync({ type: "delete", id: detail.id })
+              .then(
+                () => {
+                  toast("Tarefa apagada.");
+                  onClose();
+                },
+                () => toast.error("Não foi possível apagar a tarefa."),
+              );
+          }}
+        >
+          <Icon name="delete" size={20} />
+          Apagar tarefa
+        </Button>
+      </div>
     </>
   );
 }

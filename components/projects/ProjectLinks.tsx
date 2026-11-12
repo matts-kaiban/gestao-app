@@ -17,12 +17,15 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
   const [adding, setAdding] = useState(false);
 
   return (
-    <section aria-labelledby="links-title" className="flex flex-col gap-3">
-      <h2 id="links-title" className="text-title-l">
+    <section
+      aria-labelledby="links-title"
+      className="flex flex-col gap-3 rounded-[24px] border border-black/5 bg-[#fafbf8] p-5 shadow-2xs"
+    >
+      <h2 id="links-title" className="text-base font-semibold text-[#191c18]">
         Links de apoio
       </h2>
       {links.length === 0 && !adding && (
-        <p className="text-body-m text-on-surface-variant">
+        <p className="text-xs text-[#777b74]">
           Nenhum link ainda. Guarde aqui o Figma, o Drive, o repositório…
         </p>
       )}
@@ -35,7 +38,7 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
             return (
               <li
                 key={link.id}
-                className="inline-flex h-8 max-w-full items-center rounded-m3-sm border border-outline-variant text-label-l text-on-surface"
+                className="inline-flex h-8 max-w-full items-center rounded-full border border-black/10 bg-white text-xs font-medium text-[#191c18] shadow-2xs"
               >
                 {href ? (
                   <a

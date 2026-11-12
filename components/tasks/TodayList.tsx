@@ -20,6 +20,7 @@ import {
   useCompletedToday,
   usePreferences,
   useStartSession,
+  useTaskMutation,
   useTodayData,
   useTodayMutation,
 } from "@/lib/data/hooks";
@@ -36,6 +37,7 @@ export function TodayList() {
   const { data: completedToday = [] } = useCompletedToday(today);
   const { data: preferences } = usePreferences();
   const mutation = useTodayMutation();
+  const taskMutation = useTaskMutation();
   const startSession = useStartSession();
   const openDetail = useOpenTaskDetail();
 
@@ -102,6 +104,9 @@ export function TodayList() {
       meta={meta}
       onComplete={() => complete(task)}
       onOpen={openDetail ? () => openDetail(task.id) : undefined}
+      onDelete={() =>
+        taskMutation.mutate({ type: "delete", id: task.id })
+      }
     />
   );
 
@@ -287,11 +292,13 @@ function TaskLine({
   meta,
   onComplete,
   onOpen,
+  onDelete,
 }: {
   task: DomainTask;
   meta: string[];
   onComplete: () => void;
   onOpen?: () => void;
+  onDelete?: () => void;
 }) {
   const text = (
     <>
@@ -324,6 +331,35 @@ function TaskLine({
         <div className="min-w-0 flex-1 py-2">{text}</div>
       )}
       <WeightBadge weight={task.weight} />
+      {(onOpen || onDelete) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="text"
+                size="icon"
+                className="text-on-surface-variant"
+              />
+            }
+          >
+            <Icon name="more_vert" label={`Mais ações para ${task.title}`} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {onOpen && (
+              <DropdownMenuItem onClick={onOpen}>
+                <Icon name="edit" />
+                Editar ou mover tarefa
+              </DropdownMenuItem>
+            )}
+            {onDelete && (
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Icon name="delete" />
+                Apagar tarefa
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </li>
   );
 }

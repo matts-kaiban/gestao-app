@@ -252,10 +252,12 @@ export function StageList({
         {unstaged.length > 0 && (
           <section
             aria-label="Sem etapa"
-            className="flex flex-col gap-2 rounded-m3-md border border-outline-variant p-3"
+            className="flex flex-col gap-2 rounded-[24px] border border-black/5 bg-[#fafbf8] p-4 shadow-2xs"
           >
-            <h3 className="px-1 text-title-m">Sem etapa</h3>
-            <ul className="flex flex-col">
+            <h3 className="px-1 text-sm font-semibold text-[#191c18]">
+              Sem etapa
+            </h3>
+            <ul className="flex flex-col gap-1.5">
               {unstaged.map((task) => (
                 <TaskRow
                   key={task.id}
@@ -359,13 +361,13 @@ function StageCard({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       data-dragging={isDragging || undefined}
       className={cn(
-        "rounded-m3-md border border-outline-variant bg-surface",
+        "rounded-[24px] border border-black/5 bg-[#fafbf8] shadow-2xs",
         isDragging && "relative z-20 shadow-elevation-3",
       )}
     >
       <section
         aria-labelledby={headingId}
-        className="flex flex-col gap-2 p-2 pb-3"
+        className="flex flex-col gap-2.5 p-3 pb-4"
       >
         <div className="flex items-center gap-1">
           <button
@@ -461,7 +463,7 @@ function StageCard({
 
         <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
           <ul
-            className="flex min-h-2 flex-col"
+            className="flex min-h-2 flex-col gap-1.5"
             aria-label={`Tarefas de ${name}`}
           >
             {tasks.map((task) => (

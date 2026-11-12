@@ -19,20 +19,21 @@ import { useProjectBundle } from "@/lib/data/hooks";
 type View = "roadmap" | "kanban" | "lista";
 
 const VIEW_OPTIONS = [
-  { value: "roadmap" as const, label: "Roadmap", icon: "timeline" as const },
-  { value: "kanban" as const, label: "Kanban", icon: "view_kanban" as const },
   { value: "lista" as const, label: "Lista", icon: "list" as const },
+  { value: "kanban" as const, label: "Kanban", icon: "view_kanban" as const },
+  { value: "roadmap" as const, label: "Roadmap", icon: "timeline" as const },
 ];
 
-/** Central do projeto: cabeçalho, "Onde você parou", etapas (lista | kanban), links e IA. */
+/** Central do projeto: cabeçalho, "Onde você parou", etapas (lista | kanban | roadmap), links e IA. */
 export function ProjectHub() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const router = useRouter();
   const requestedView = searchParams.get("view");
-  const view: View = requestedView === "kanban" || requestedView === "lista"
-    ? requestedView
-    : "roadmap";
+  const view: View =
+    requestedView === "kanban" || requestedView === "roadmap"
+      ? requestedView
+      : "lista";
   const { data, isPending, isError, refetch } = useProjectBundle(id);
 
   if (isPending) {
