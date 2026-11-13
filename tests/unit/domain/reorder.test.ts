@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sortProjectsByOrder } from "@/lib/data/workspace";
 import {
   applyColumns,
   applyStageOrder,
@@ -135,6 +136,27 @@ describe("applyColumns / applyStageOrder", () => {
       ["c", 0],
       ["a", 1],
       ["b", 2],
+    ]);
+  });
+});
+
+describe("sortProjectsByOrder", () => {
+  it("ordena os projetos pela lista de ids e mantém os novos no fim", () => {
+    const projects = [
+      { id: "p1", name: "Gestão App" },
+      { id: "p2", name: "Portfolio" },
+      { id: "p3", name: "IA" },
+      { id: "p4", name: "Novo" },
+    ];
+    const sorted = sortProjectsByOrder(projects, ["p3", "p1", "p2"]);
+    expect(sorted.map((p) => p.id)).toEqual(["p3", "p1", "p2", "p4"]);
+  });
+
+  it("mantém a ordem original quando a lista de ordem está vazia", () => {
+    const projects = [{ id: "p1" }, { id: "p2" }];
+    expect(sortProjectsByOrder(projects, []).map((p) => p.id)).toEqual([
+      "p1",
+      "p2",
     ]);
   });
 });

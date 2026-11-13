@@ -1,7 +1,25 @@
 "use client";
 
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { useToday } from "@/components/tasks/use-today";
@@ -15,18 +33,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import {
   useCategories,
   useDeleteProject,
+  useReorderProjects,
   useUpdateProject,
   useWeeklyFocusMutation,
   useWorkspaceData,
 } from "@/lib/data/hooks";
 import type { ProjectRow, ProjectStatus } from "@/lib/data/mappers";
+import type { WorkspaceProject } from "@/lib/data/workspace";
 import { ICON_NAMES, type IconName } from "@/lib/design/icons";
 import { shortDate, todayInSaoPaulo, weekRange } from "@/lib/domain/dates";
+import { reorderIds } from "@/lib/domain/reorder";
 import { cn } from "@/lib/utils";
 
 const VALID_ICONS = new Set<string>(ICON_NAMES);
@@ -66,17 +94,81 @@ export function WorkspaceWidgets() {
   const saveFocus = useWeeklyFocusMutation();
   const updateProject = useUpdateProject();
   const deleteProject = useDeleteProject();
+  const reorderProjects = useReorderProjects(weekStart);
 
   const projects = data?.projects ?? [];
   const stages = data?.stages ?? [];
   const weeklyFocus = data?.weeklyFocus ?? null;
 
   const [editingProject, setEditingProject] = useState<ProjectRow | null>(null);
+  const [deletingProject, setDeletingProject] = useState<ProjectRow | null>(
+    null,
+  );
   const [projName, setProjName] = useState("");
   const [projIcon, setProjIcon] = useState<IconName>("work");
   const [projCategoryId, setProjCategoryId] = useState<string>("");
   const [projDeadline, setProjDeadline] = useState<string>("");
   const [projStatus, setProjStatus] = useState<ProjectStatus>("active");
+
+  const dragInitialOrderRef = useRef<string[] | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const handleDragStart = (_event: DragStartEvent) => {
+    dragInitialOrderRef.current = projects.map((p) => p.id);
+  };
+
+  const handleDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over || active.id === over.id) return;
+    const currentIds = projects.map((p) => p.id);
+    const nextIds = reorderIds(currentIds, String(active.id), String(over.id));
+    reorderProjects.previewOrder(nextIds);
+  };
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    const initialIds = dragInitialOrderRef.current;
+    dragInitialOrderRef.current = null;
+    const currentIds = projects.map((p) => p.id);
+    const finalIds =
+      over && active.id !== over.id
+        ? reorderIds(currentIds, String(active.id), String(over.id))
+        : currentIds;
+
+    if (
+      initialIds &&
+      (finalIds.length !== initialIds.length ||
+        finalIds.some((id, idx) => id !== initialIds[idx]))
+    ) {
+      reorderProjects.mutate(finalIds);
+    }
+  };
+
+  const handleDragCancel = () => {
+    if (dragInitialOrderRef.current) {
+      reorderProjects.previewOrder(dragInitialOrderRef.current);
+      dragInitialOrderRef.current = null;
+    }
+  };
+
+  const handleMoveProject = (projectId: string, direction: -1 | 1) => {
+    const currentIds = projects.map((p) => p.id);
+    const index = currentIds.indexOf(projectId);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= currentIds.length) {
+      return;
+    }
+    const nextIds = [...currentIds];
+    [nextIds[index], nextIds[targetIndex]] = [
+      nextIds[targetIndex],
+      nextIds[index],
+    ];
+    reorderProjects.mutate(nextIds);
+  };
 
   const openEditProject = (project: ProjectRow) => {
     setEditingProject(project);
@@ -113,14 +205,16 @@ export function WorkspaceWidgets() {
     );
   };
 
-  const handleDeleteProject = () => {
-    if (!editingProject) return;
-    deleteProject.mutate(editingProject.id, {
+  const handleDeleteProject = (target?: ProjectRow | null) => {
+    const proj = target ?? editingProject ?? deletingProject;
+    if (!proj) return;
+    deleteProject.mutate(proj.id, {
       onSuccess: () => {
         setEditingProject(null);
-        toast("Projeto apagado");
+        setDeletingProject(null);
+        toast("Projeto excluído");
       },
-      onError: () => toast.error("Não foi possível apagar o projeto."),
+      onError: () => toast.error("Não foi possível excluir o projeto."),
     });
   };
 
@@ -337,92 +431,42 @@ export function WorkspaceWidgets() {
           <Icon name="folder_copy" size={20} className="text-[#777b74]" />
         </div>
 
-        {/* Lista de Projetos */}
+        {/* Lista de Projetos (limitada a 4 projetos visíveis com scroll vertical) */}
         {projects.length > 0 ? (
-          <div className="flex flex-col gap-2.5">
-            {projects.map((project) => {
-              const icon = toProjectIcon(project.icon);
-              const { progress, segments } = project;
-              const isFocused = focusedProject?.id === project.id;
-              return (
-                <div
-                  key={project.id}
-                  className={cn(
-                    "group relative flex flex-col gap-3 rounded-[18px] bg-white p-3.5 shadow-xs border transition-all",
-                    isFocused
-                      ? "border-[#191c18]/25"
-                      : "border-black/5 hover:border-black/15",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Link
-                      href={`/projetos/${project.id}`}
-                      className="flex items-center gap-3 min-w-0 flex-1"
-                    >
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f1ed] text-[#171916] group-hover:scale-105 transition-transform">
-                        <Icon name={icon} size={20} />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <h3 className="truncate text-sm font-semibold text-[#171916] group-hover:text-black">
-                          {project.name}
-                        </h3>
-                        <span className="text-[11px] text-[#777b74]">
-                          {formatUpdatedAt(project.updated_at, today)}
-                        </span>
-                      </div>
-                    </Link>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="text-sm font-bold text-[#171916]">
-                        {progress}%
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Editar projeto ${project.name}`}
-                        onClick={() => openEditProject(project)}
-                        className="flex h-7 w-7 items-center justify-center rounded-full text-[#777b74] hover:bg-[#f0f1ed] hover:text-[#171916] cursor-pointer"
-                      >
-                        <Icon name="more_vert" size={20} />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Barra de Progresso Segmentada */}
-                  <Link href={`/projetos/${project.id}`} className="block">
-                    <div
-                      role="progressbar"
-                      aria-label={`Progresso de ${project.name}: ${progress}%`}
-                      aria-valuenow={progress}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#f0f1ed]"
-                    >
-                      {segments.done > 0 && (
-                        <div
-                          style={{ width: `${segments.done}%` }}
-                          className="bg-[#a5ed52] transition-all"
-                          title="Concluído"
-                        />
-                      )}
-                      {segments.inProgress > 0 && (
-                        <div
-                          style={{ width: `${segments.inProgress}%` }}
-                          className="bg-[#54bfed] transition-all"
-                          title="Em andamento"
-                        />
-                      )}
-                      {segments.todo > 0 && (
-                        <div
-                          style={{ width: `${segments.todo}%` }}
-                          className="bg-[#ffd238] transition-all"
-                          title="A fazer"
-                        />
-                      )}
-                    </div>
-                  </Link>
-                </div>
-              );
-            })}
-          </div>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
+            onDragCancel={handleDragCancel}
+          >
+            <SortableContext
+              items={projects.map((p) => p.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <ol
+                data-testid="projects-scroll-container"
+                aria-label="Lista de projetos ativos"
+                className="flex flex-col gap-2.5 max-h-[372px] overflow-y-auto pr-1"
+              >
+                {projects.map((project, index) => (
+                  <SortableProjectCard
+                    key={project.id}
+                    project={project}
+                    today={today}
+                    isFocused={focusedProject?.id === project.id}
+                    isFirst={index === 0}
+                    isLast={index === projects.length - 1}
+                    onEdit={() => openEditProject(project)}
+                    onDelete={() => setDeletingProject(project)}
+                    onMoveUp={() => handleMoveProject(project.id, -1)}
+                    onMoveDown={() => handleMoveProject(project.id, 1)}
+                  />
+                ))}
+              </ol>
+            </SortableContext>
+          </DndContext>
         ) : (
           <p className="rounded-[18px] bg-white p-4 text-center text-xs text-[#777b74] border border-black/5">
             Nenhum projeto ativo ainda. Crie um projeto abaixo para acompanhar
@@ -574,11 +618,11 @@ export function WorkspaceWidgets() {
               <Button
                 type="button"
                 variant="text"
-                onClick={handleDeleteProject}
+                onClick={() => handleDeleteProject(editingProject)}
                 disabled={deleteProject.isPending}
                 className="text-error mr-auto"
               >
-                Apagar projeto
+                Excluir projeto
               </Button>
               <div className="flex items-center gap-2">
                 <DialogClose render={<Button type="button" variant="text" />}>
@@ -592,6 +636,198 @@ export function WorkspaceWidgets() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Diálogo de confirmação para Excluir Projeto */}
+      <Dialog
+        open={deletingProject !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeletingProject(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Excluir projeto “{deletingProject?.name}”?
+            </DialogTitle>
+            <DialogDescription>
+              Todas as entregas, marcos e tarefas deste projeto também serão
+              excluídos permanentemente. Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="text" />}>
+              Cancelar
+            </DialogClose>
+            <Button
+              type="button"
+              variant="text"
+              className="text-error"
+              disabled={deleteProject.isPending}
+              onClick={() => handleDeleteProject(deletingProject)}
+            >
+              Excluir projeto
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </aside>
+  );
+}
+
+function SortableProjectCard({
+  project,
+  today,
+  isFocused,
+  isFirst,
+  isLast,
+  onEdit,
+  onDelete,
+  onMoveUp,
+  onMoveDown,
+}: {
+  project: WorkspaceProject;
+  today: string;
+  isFocused: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: project.id,
+  });
+
+  const icon = toProjectIcon(project.icon);
+  const { progress, segments } = project;
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      data-dragging={isDragging || undefined}
+      {...listeners}
+      className={cn(
+        "group relative flex flex-col gap-3 rounded-[18px] bg-white p-3.5 shadow-xs border transition-all select-none cursor-grab active:cursor-grabbing",
+        isFocused
+          ? "border-[#191c18]/25"
+          : "border-black/5 hover:border-black/15",
+        isDragging && "z-20 opacity-90 shadow-md ring-2 ring-[#191c18]/15",
+      )}
+    >
+      <div className="flex items-center justify-between gap-1.5">
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`Mover projeto ${project.name}`}
+          title="Arraste para reordenar"
+          className="flex h-7 w-5 shrink-0 items-center justify-center rounded-md text-[#777b74]/60 hover:text-[#171916] hover:bg-[#f0f1ed] cursor-grab active:cursor-grabbing touch-none"
+        >
+          <Icon name="drag_indicator" size={20} />
+        </button>
+
+        <Link
+          href={`/projetos/${project.id}`}
+          draggable={false}
+          className="flex items-center gap-2.5 min-w-0 flex-1"
+        >
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f1ed] text-[#171916] group-hover:scale-105 transition-transform">
+            <Icon name={icon} size={20} />
+          </div>
+          <div className="flex flex-col min-w-0">
+            <h3 className="truncate text-sm font-semibold text-[#171916] group-hover:text-black">
+              {project.name}
+            </h3>
+            <span className="text-[11px] text-[#777b74]">
+              {formatUpdatedAt(project.updated_at, today)}
+            </span>
+          </div>
+        </Link>
+
+        <div
+          className="flex items-center gap-1 shrink-0"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="text-sm font-bold text-[#171916]">{progress}%</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={`Opções do projeto ${project.name}`}
+                  className="flex h-7 w-7 items-center justify-center rounded-full text-[#777b74] hover:bg-[#f0f1ed] hover:text-[#171916] cursor-pointer"
+                />
+              }
+            >
+              <Icon name="more_vert" size={20} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onEdit}>
+                <Icon name="edit" size={20} />
+                Editar projeto
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={isFirst} onClick={onMoveUp}>
+                <Icon name="arrow_upward" size={20} />
+                Mover para cima
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={isLast} onClick={onMoveDown}>
+                <Icon name="arrow_downward" size={20} />
+                Mover para baixo
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                <Icon name="delete" size={20} />
+                Excluir projeto
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {/* Barra de Progresso Segmentada */}
+      <Link href={`/projetos/${project.id}`} className="block">
+        <div
+          role="progressbar"
+          aria-label={`Progresso de ${project.name}: ${progress}%`}
+          aria-valuenow={progress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="flex h-1.5 w-full overflow-hidden rounded-full bg-[#f0f1ed]"
+        >
+          {segments.done > 0 && (
+            <div
+              style={{ width: `${segments.done}%` }}
+              className="bg-[#a5ed52] transition-all"
+              title="Concluído"
+            />
+          )}
+          {segments.inProgress > 0 && (
+            <div
+              style={{ width: `${segments.inProgress}%` }}
+              className="bg-[#54bfed] transition-all"
+              title="Em andamento"
+            />
+          )}
+          {segments.todo > 0 && (
+            <div
+              style={{ width: `${segments.todo}%` }}
+              className="bg-[#ffd238] transition-all"
+              title="A fazer"
+            />
+          )}
+        </div>
+      </Link>
+    </li>
   );
 }

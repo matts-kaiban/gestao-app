@@ -93,6 +93,8 @@ import {
 } from "./settings";
 import {
   getWorkspaceData,
+  saveProjectOrder,
+  sortProjectsByOrder,
   upsertWeeklyFocus,
   type WorkspaceData,
 } from "./workspace";
@@ -674,12 +676,86 @@ export function useDeleteProject() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteProject(browserSupabase(), id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.projects.all });
+      const previous = queryClient.getQueriesData<WorkspaceData>({
+        queryKey: ["projects", "workspace"],
+      });
+      queryClient.setQueriesData<WorkspaceData>(
+        { queryKey: ["projects", "workspace"] },
+        (old) =>
+          old
+            ? {
+                ...old,
+                projects: old.projects.filter((p) => p.id !== id),
+                stages: old.stages.filter((s) => s.project_id !== id),
+                tasks: old.tasks.filter((t) => t.projectId !== id),
+                weeklyFocus:
+                  old.weeklyFocus?.projectId === id ? null : old.weeklyFocus,
+              }
+            : old,
+      );
+      return { previous };
+    },
+    onError: (_err, _id, context) => {
+      if (context?.previous) {
+        for (const [key, data] of context.previous) {
+          queryClient.setQueryData(key, data);
+        }
+      }
+    },
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
       ]),
   });
+}
+
+/** Reordena os projetos ativos no Workspace (lista lateral e Roadmap em sincronia). */
+export function useReorderProjects(weekStart: string) {
+  const queryClient = useQueryClient();
+  const key = queryKeys.projects.workspace(weekStart);
+
+  const previewOrder = (orderedIds: string[]) => {
+    queryClient.setQueryData<WorkspaceData>(key, (old) =>
+      old
+        ? {
+            ...old,
+            projects: sortProjectsByOrder(old.projects, orderedIds),
+          }
+        : old,
+    );
+  };
+
+  const mutation = useMutation({
+    mutationFn: (orderedIds: string[]) =>
+      saveProjectOrder(browserSupabase(), orderedIds),
+    onMutate: async (orderedIds) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<WorkspaceData>(key);
+      if (previous) {
+        queryClient.setQueryData<WorkspaceData>(key, {
+          ...previous,
+          projects: sortProjectsByOrder(previous.projects, orderedIds),
+        });
+      }
+      return { previous };
+    },
+    onError: (_err, _orderedIds, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData(key, context.previous);
+      }
+      toast.error("Não foi possível salvar a ordem dos projetos.");
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+  });
+
+  return {
+    ...mutation,
+    previewOrder,
+  };
 }
 
 export type ProjectLinkAction =

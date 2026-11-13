@@ -924,8 +924,11 @@ export function WorkspaceBoard() {
               </div>
             </div>
 
-            {/* Linhas de Projetos */}
-            <div className="relative z-10 flex flex-col divide-y divide-black/5">
+            {/* Linhas de Projetos (limitadas a até 4 projetos visíveis com scroll vertical) */}
+            <div
+              data-testid="roadmap-projects-scroll"
+              className="relative z-10 flex flex-col divide-y divide-black/5 max-h-[416px] overflow-y-auto pr-1"
+            >
               {filteredProjects.map((project) => {
                 const rowDeliveries = filteredDeliveries.filter(
                   (d) => d.projectId === project.id,

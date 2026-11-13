@@ -261,9 +261,10 @@ export async function deleteProjectLink(sb: Sb, id: string): Promise<void> {
  * os arquivos anexados às tarefas saem do Storage.
  */
 export async function deleteProject(sb: Sb, id: string): Promise<void> {
-  await deleteWithAttachmentFiles(sb, { projectId: id }, async () =>
-    check(await sb.from("projects").delete().eq("id", id)),
-  );
+  await deleteWithAttachmentFiles(sb, { projectId: id }, async () => {
+    await sb.from("weekly_focus").delete().eq("project_id", id);
+    check(await sb.from("projects").delete().eq("id", id));
+  });
 }
 
 /**

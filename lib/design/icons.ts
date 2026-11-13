@@ -6,6 +6,8 @@
 export const ICON_NAMES = [
   "add",
   "arrow_back",
+  "arrow_downward",
+  "arrow_upward",
   "attach_file",
   "auto_awesome",
   "bookmark",
