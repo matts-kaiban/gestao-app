@@ -87,8 +87,8 @@ test.describe("central do projeto", () => {
 
       // "Onde você parou": sem nota e com a próxima tarefa aberta.
       const resume = page.getByRole("region", { name: "Onde você parou" });
-      await expect(resume).toContainText("Nenhuma nota ainda");
-      await expect(resume).toContainText("Leve");
+      await expect(resume.getByTestId("latest-note")).toHaveCount(0);
+      await expect(resume.getByTestId("next-task")).toHaveText("Leve");
       await expect(
         resume.getByRole("button", { name: "Continuar" }),
       ).toBeVisible();

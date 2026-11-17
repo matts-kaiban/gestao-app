@@ -5,14 +5,18 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
-// M3 menu: surface-container, cantos extra-small (4px), elevação nível 2,
-// itens de 48px com label-large e camada de estado on-surface.
+// Menu do visual do app (Figma "Gestão App"): popover branco, cantos de 18px,
+// sombra suave em duas camadas, itens de 40px com texto de 14px e destaque
+// cinza arredondado. Cores fixas (e não tokens M3) para o menu ficar claro
+// também quando o sistema está no modo escuro.
 
 const itemClass = [
-  "state-layer flex h-12 cursor-pointer items-center gap-3 px-3 text-label-l text-on-surface outline-none select-none",
-  "data-highlighted:before:opacity-(--md-sys-state-focus-state-layer-opacity)",
-  "data-disabled:pointer-events-none data-disabled:text-on-surface/38",
-  "[&_[data-icon]]:text-on-surface-variant data-disabled:[&_[data-icon]]:text-on-surface/38",
+  "flex h-10 cursor-pointer items-center gap-2.5 rounded-[12px] px-3 font-sans text-[14px] leading-none text-[#191c18] outline-none select-none",
+  "transition-colors data-highlighted:bg-[#f0f1ed]",
+  "data-disabled:pointer-events-none data-disabled:opacity-40",
+  // Ícones (Material Symbols) de 20px em cinza; o important vence a regra de
+  // tamanho do ícone, que fica fora de @layer em globals.css.
+  "[&_[data-icon]]:text-[20px]! [&_[data-icon]]:text-[#777b74]",
 ];
 
 function DropdownMenu(props: MenuPrimitive.Root.Props) {
@@ -51,8 +55,8 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "max-h-(--available-height) max-w-70 min-w-28 origin-(--transform-origin) overflow-y-auto rounded-m3-xs bg-surface-container py-2 shadow-elevation-2 outline-none",
-            "duration-(--md-sys-motion-duration-short4) ease-emphasized-decelerate data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "max-h-(--available-height) max-w-72 min-w-44 origin-(--transform-origin) overflow-y-auto rounded-[18px] border border-black/5 bg-white p-1.5 text-[#191c18] shadow-[0_16px_40px_rgba(23,26,23,0.10),0_2px_6px_rgba(23,26,23,0.06)] outline-none",
+            "duration-150 ease-out data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
             className,
           )}
           {...props}
@@ -74,7 +78,7 @@ function DropdownMenuLabel({
     <MenuPrimitive.GroupLabel
       data-slot="dropdown-menu-label"
       className={cn(
-        "px-3 py-2 text-title-s text-on-surface-variant",
+        "px-3 pt-2 pb-1 text-[12px] font-medium text-[#777b74]",
         className,
       )}
       {...props}
@@ -93,7 +97,7 @@ function DropdownMenuItem({
       data-variant={variant}
       className={cn(
         itemClass,
-        "data-[variant=destructive]:text-error",
+        "data-[variant=destructive]:text-[#b42318] data-[variant=destructive]:[&_[data-icon]]:text-[#b42318] data-[variant=destructive]:data-highlighted:bg-[#fdecea]",
         className,
       )}
       {...props}
@@ -115,7 +119,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       className={cn(
         itemClass,
-        "data-popup-open:before:opacity-(--md-sys-state-focus-state-layer-opacity)",
+        "data-popup-open:bg-[#f0f1ed]",
         className,
       )}
       {...props}
@@ -156,7 +160,7 @@ function DropdownMenuCheckboxItem({
       className={cn(itemClass, className)}
       {...props}
     >
-      <span className="flex size-6 items-center justify-center">
+      <span className="flex size-5 items-center justify-center [&_[data-icon]]:text-[#171916]!">
         <MenuPrimitive.CheckboxItemIndicator>
           <Icon name="check" />
         </MenuPrimitive.CheckboxItemIndicator>
@@ -186,7 +190,7 @@ function DropdownMenuRadioItem({
       className={cn(itemClass, className)}
       {...props}
     >
-      <span className="flex size-6 items-center justify-center">
+      <span className="flex size-5 items-center justify-center [&_[data-icon]]:text-[#171916]!">
         <MenuPrimitive.RadioItemIndicator>
           <Icon name="check" />
         </MenuPrimitive.RadioItemIndicator>
@@ -203,7 +207,7 @@ function DropdownMenuSeparator({
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("my-2 h-px bg-outline-variant", className)}
+      className={cn("mx-2 my-1.5 h-px bg-[#e2e5de]", className)}
       {...props}
     />
   );
@@ -217,7 +221,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto pl-3 text-label-l text-on-surface-variant",
+        "ml-auto pl-3 text-[12px] text-[#777b74]",
         className,
       )}
       {...props}

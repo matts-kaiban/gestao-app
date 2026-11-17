@@ -125,7 +125,7 @@ function TaskListEditor({
     <>
       <ul aria-label="Tarefas sugeridas" className="flex flex-col">
         {items.map((item) => (
-          <li key={item.id} className="flex min-h-12 items-center gap-1">
+          <li key={item.id} className="flex min-h-11 items-center gap-1">
             <Checkbox
               checked={item.checked}
               aria-label={`Incluir ${item.title}`}
@@ -137,14 +137,14 @@ function TaskListEditor({
               maxLength={500}
               onChange={(e) => update(item.id, { title: e.target.value })}
               className={cn(
-                "h-10 min-w-0 flex-1 border-transparent px-2 text-body-l",
-                !item.checked && "text-on-surface-variant line-through",
+                "h-9 min-w-0 flex-1 rounded-[8px] border-transparent bg-transparent px-2 text-[14px] text-[#171916] caret-[#171916] hover:border-transparent hover:bg-[#f0f1ed] focus-visible:border-[#e2e5de] focus-visible:bg-white focus-visible:ring-0",
+                !item.checked && "text-[#777b74] line-through",
               )}
             />
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label={`Peso de ${item.title}: ${WEIGHT_LABELS[item.weight]}`}
-                className="state-layer shrink-0 cursor-pointer rounded-m3-sm"
+                className="shrink-0 cursor-pointer rounded-full transition-opacity hover:opacity-80"
               >
                 <WeightBadge weight={item.weight} />
               </DropdownMenuTrigger>
@@ -170,7 +170,7 @@ function TaskListEditor({
           </li>
         ))}
       </ul>
-      <p className="text-body-s text-on-surface-variant">
+      <p className="text-[12px] text-[#777b74]">
         Desmarque o que não fizer sentido. Nada muda até você confirmar.
       </p>
       <Footer>

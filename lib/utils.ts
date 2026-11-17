@@ -11,6 +11,21 @@ const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
       "font-size": [{ text: TYPESCALE }],
+      // Cantos M3 (rounded-m3-xs…): sem isso, `rounded-m3-xs` e `rounded-[14px]`
+      // ficariam juntos e o vencedor dependeria da ordem no CSS gerado.
+      rounded: [
+        {
+          rounded: [
+            "m3-none",
+            "m3-xs",
+            "m3-sm",
+            "m3-md",
+            "m3-lg",
+            "m3-xl",
+            "m3-full",
+          ],
+        },
+      ],
       shadow: [
         {
           shadow: [

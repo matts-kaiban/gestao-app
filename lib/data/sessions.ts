@@ -195,6 +195,42 @@ export async function endSession(
   );
 }
 
+/**
+ * Nota avulsa no diário do projeto (botão "Nova nota"), fora de uma sessão.
+ * Guarda a próxima tarefa de agora, como a nota de fim de sessão.
+ */
+export async function createResumeNote(
+  sb: Sb,
+  projectId: string,
+  text: string,
+): Promise<void> {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  check(
+    await sb.from("resume_notes").insert({
+      project_id: projectId,
+      text: trimmed,
+      next_task_id: await nextTaskIdOf(sb, projectId),
+    }),
+  );
+}
+
+/** Troca o texto de uma nota do diário. */
+export async function updateResumeNote(
+  sb: Sb,
+  id: string,
+  text: string,
+): Promise<void> {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  check(await sb.from("resume_notes").update({ text: trimmed }).eq("id", id));
+}
+
+/** Apaga uma nota do diário. */
+export async function deleteResumeNote(sb: Sb, id: string): Promise<void> {
+  check(await sb.from("resume_notes").delete().eq("id", id));
+}
+
 /** Fecha as sessões abertas sem atividade há 2 h, com `ended_at = last_activity_at`. */
 export async function expireStaleSessions(
   sb: Sb,

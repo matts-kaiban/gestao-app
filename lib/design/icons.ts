@@ -4,6 +4,7 @@
  * mantendo a ordem alfabética (exigência do Google Fonts).
  */
 export const ICON_NAMES = [
+  "account_tree",
   "add",
   "arrow_back",
   "arrow_downward",
@@ -13,6 +14,7 @@ export const ICON_NAMES = [
   "bookmark",
   "bookmark_add",
   "calendar_month",
+  "calendar_today",
   "call_split",
   "check",
   "check_circle",
@@ -70,6 +72,7 @@ export const ICON_NAMES = [
   "stop_circle",
   "subdirectory_arrow_right",
   "swap_horiz",
+  "task_alt",
   "timeline",
   "today",
   "tune",
