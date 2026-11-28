@@ -50,14 +50,15 @@ export function NavigationRail({
         {/* Marca: símbolo oficial (docs/marca/simbolo/trequi-simbolo-cor.svg), decorativo */}
         <Link
           href="/projetos"
-          className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#191c18] text-white shadow-xs transition-transform hover:scale-105 active:scale-95"
+          className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191c18]"
         >
+          {/* Só o símbolo, sem fundo (pedido do Matts); a área de clique segue 52×52. */}
           <Image
             src="/brand/trequi-simbolo-cor.svg"
             alt=""
             aria-hidden="true"
-            width={30}
-            height={20}
+            width={42}
+            height={28}
             unoptimized
             data-testid="rail-brand-symbol"
           />
