@@ -50,11 +50,14 @@ export function NavigationRail({
         <Link
           href="/projetos"
           className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#191c18] text-white shadow-xs transition-transform hover:scale-105 active:scale-95"
-          aria-label="Gestão App · Início"
         >
-          <span className="font-sans text-[28px] font-semibold leading-none tracking-tight">
+          <span
+            aria-hidden="true"
+            className="font-sans text-[28px] font-semibold leading-none tracking-tight"
+          >
             g.
           </span>
+          <span className="sr-only">trequi · Início</span>
         </Link>
 
         {/* Lista de destinos principais */}
@@ -76,14 +79,14 @@ export function NavigationRail({
                         : "h-[44px] w-[44px] bg-white text-[#191c18] shadow-2xs hover:bg-white/80",
                     )}
                   >
-                    <Icon name={item.icon} size={20} filled={false} />
+                    <Icon name={item.icon} size={20} filled={active} />
                   </span>
                   <span
                     className={cn(
                       "mt-1.5 text-[11px] tracking-tight transition-colors",
                       active
                         ? "text-[#191c18] font-medium"
-                        : "text-[#777b74] font-normal",
+                        : "text-on-surface-variant font-normal",
                     )}
                   >
                     {item.label}
@@ -117,7 +120,7 @@ export function NavigationRail({
                 <Icon
                   name={settingsItem.icon}
                   size={20}
-                  filled={false}
+                  filled={isActiveHref(current, settingsItem.href)}
                 />
               </span>
               <span
@@ -125,7 +128,7 @@ export function NavigationRail({
                   "mt-1.5 text-[11px] tracking-tight transition-colors",
                   isActiveHref(current, settingsItem.href)
                     ? "text-[#191c18] font-medium"
-                    : "text-[#777b74] font-normal",
+                    : "text-on-surface-variant font-normal",
                 )}
               >
                 {settingsItem.label}

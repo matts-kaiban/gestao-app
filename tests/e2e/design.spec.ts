@@ -2,10 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(`/design no tema ${colorScheme === "light" ? "claro" : "escuro"}`, () => {
+  test.describe(`/design com o sistema no modo ${colorScheme === "light" ? "claro" : "escuro"}`, () => {
     test.use({ colorScheme });
 
-    test("/design sem violações de acessibilidade no claro e no escuro", async ({
+    test("/design sem violações de acessibilidade (app só no tema claro)", async ({
       page,
     }) => {
       await page.goto("/design");
@@ -33,7 +33,8 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("tokens mudam com o esquema de cores do sistema", async ({ page }) => {
+// Como no Figma, o app só tem tema claro: o modo escuro do sistema não muda as cores.
+test("fica no tema claro mesmo com o sistema no modo escuro", async ({ page }) => {
   const surface = () =>
     page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
@@ -42,7 +43,10 @@ test("tokens mudam com o esquema de cores do sistema", async ({ page }) => {
   const light = await surface();
   await page.emulateMedia({ colorScheme: "dark" });
   const dark = await surface();
-  expect(light).not.toBe(dark);
+  expect(dark).toBe(light);
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme),
+  ).toBe("light");
 });
 
 test("cabe em 375px sem rolagem horizontal", async ({ page }) => {

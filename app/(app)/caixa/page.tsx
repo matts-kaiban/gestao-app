@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { InboxList } from "@/components/inbox/InboxList";
 import { InboxWidgets } from "@/components/inbox/InboxWidgets";
 
-export const metadata: Metadata = { title: "Caixa de entrada · Gestão App" };
+export const metadata: Metadata = { title: "Caixa de entrada · trequi" };
 
 export default function CaixaPage() {
   return (

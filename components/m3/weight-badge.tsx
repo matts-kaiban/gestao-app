@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 // Cores do Figma "Gestão App" (tags de esforço em pílula clara). Fixas, e não
 // tokens M3, para a tag não escurecer quando o sistema está no modo escuro.
 const WEIGHTS = {
-  1: { label: "Leve", className: "bg-[#e6f4ea] text-[#23804d]" },
+  1: { label: "Leve", className: "bg-[#e6f4ea] text-leve" },
   2: { label: "Média", className: "bg-[#fff1bf] text-[#7a5c00]" },
   3: { label: "Pesada", className: "bg-[#ffe1d6] text-[#9a3412]" },
 } as const;

@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Entrar · Gestão App" };
+export const metadata: Metadata = { title: "Entrar · trequi" };
 
 export default function LoginPage() {
   return (
@@ -19,7 +19,7 @@ export default function LoginPage() {
       >
         <CardHeader className="px-7">
           <h1 className="text-2xl font-semibold tracking-tight text-[#191c18]">
-            Gestão App
+            trequi
           </h1>
           <CardDescription className="text-xs text-[#777b74]">
             Entre para ver seus projetos e tarefas.

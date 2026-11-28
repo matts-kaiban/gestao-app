@@ -20,7 +20,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Gestão App",
+  title: "trequi",
   description: "Gestão pessoal de projetos e tarefas.",
   icons: { apple: "/icons/apple-touch-icon.png" },
 };

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SettingsBoard } from "@/components/settings/SettingsBoard";
 
-export const metadata: Metadata = { title: "Configurações · Gestão App" };
+export const metadata: Metadata = { title: "Configurações · trequi" };
 
 export default function ConfiguracoesPage() {
   return (

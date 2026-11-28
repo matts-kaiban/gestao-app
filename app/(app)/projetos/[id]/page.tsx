@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ProjectHub } from "./project-hub";
 
-export const metadata: Metadata = { title: "Projeto · Gestão App" };
+export const metadata: Metadata = { title: "Projeto · trequi" };
 
 // A central lê o id e a visão (?view=lista|kanban) no navegador; os dados vêm
 // do TanStack Query (useProjectBundle).
