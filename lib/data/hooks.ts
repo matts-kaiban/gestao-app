@@ -105,10 +105,11 @@ import {
 // pré-renderização. createBrowserClient já reaproveita uma instância única.
 const browserSupabase = (): Sb => createBrowserSupabase();
 
-export function useProjects(opts: { status?: ProjectStatus[] } = {}) {
+export function useProjects(opts: { status?: ProjectStatus[]; enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.projects.list(opts.status),
     queryFn: () => listProjects(browserSupabase(), opts),
+    enabled: opts.enabled,
     refetchOnWindowFocus: true,
   });
 }
@@ -122,10 +123,11 @@ export function useProjectBundle(id: string) {
 }
 
 /** Tarefas do kanban: as de um projeto, ou as dos projetos ativos (sem `projectId`). */
-export function useBoardTasks(projectId?: string) {
+export function useBoardTasks(projectId?: string, opts: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.tasks.board(projectId),
     queryFn: () => listBoardTasks(browserSupabase(), { projectId }),
+    enabled: opts.enabled,
     refetchOnWindowFocus: true,
   });
 }
@@ -268,10 +270,11 @@ export function useTodayMutation() {
   };
 }
 
-export function useCategories() {
+export function useCategories(opts: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.categories.all,
     queryFn: () => listCategories(browserSupabase()),
+    enabled: opts.enabled,
   });
 }
 
