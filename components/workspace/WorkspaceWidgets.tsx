@@ -9,7 +9,6 @@ import {
   useSensors,
   type DragEndEvent,
   type DragOverEvent,
-  type DragStartEvent,
 } from "@dnd-kit/core";
 import {
   SortableContext,
@@ -119,7 +118,7 @@ export function WorkspaceWidgets() {
     }),
   );
 
-  const handleDragStart = (_event: DragStartEvent) => {
+  const handleDragStart = () => {
     dragInitialOrderRef.current = projects.map((p) => p.id);
   };
 

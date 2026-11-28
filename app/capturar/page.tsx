@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { QuickCapture } from "@/components/inbox/QuickCapture";
 
-export const metadata: Metadata = { title: "Capturar · Gestão App" };
+export const metadata: Metadata = { title: "Capturar · trequi" };
 
 // Captura mínima, fora do shell (sem navegação): é a janela do atalho de teclado.
 // O proxy já exige sessão; sem ela, vai para /login.

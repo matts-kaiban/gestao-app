@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AllTasksList } from "@/components/tasks/AllTasksList";
 
-export const metadata: Metadata = { title: "Todas as tarefas · Gestão App" };
+export const metadata: Metadata = { title: "Todas as tarefas · trequi" };
 
 export default function TodasPage() {
   return (

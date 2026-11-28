@@ -22,8 +22,8 @@ import { ICON_NAMES } from "@/lib/design/icons";
 import { InteractiveDemos } from "./interactive-demos";
 
 export const metadata: Metadata = {
-  title: "Design System · Gestão App",
-  description: "Tokens e componentes Material 3 do Gestão App.",
+  title: "Design System · trequi",
+  description: "Tokens e componentes Material 3 do trequi.",
 };
 
 type Swatch = { name: string; bg: string; fg?: string };
@@ -217,7 +217,7 @@ export default function DesignPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-headline-l sm:text-display-s">Design System</h1>
         <p className="max-w-2xl text-body-l text-on-surface-variant">
-          Material Design 3 do Gestão App: cores geradas da semente, tipografia,
+          Material Design 3 do trequi: cores geradas da semente, tipografia,
           formas, elevação, ícones e componentes. Claro e escuro seguem o
           sistema.
         </p>

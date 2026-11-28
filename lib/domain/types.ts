@@ -23,4 +23,6 @@ export interface DomainStage {
   projectId: string;
   name: string;
   position: number;
+  /** Semanas estimadas da etapa (`stages.est_weeks`); null/ausente = sem estimativa. */
+  estWeeks?: number | null;
 }

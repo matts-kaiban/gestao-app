@@ -5,8 +5,8 @@ import { loadPwaColors } from "@/lib/design/pwa-colors";
 export default function manifest(): MetadataRoute.Manifest {
   const { primary, surface } = loadPwaColors();
   return {
-    name: "Gestão App",
-    short_name: "Gestão",
+    name: "trequi",
+    short_name: "trequi",
     description: "Gestão pessoal de projetos e tarefas.",
     lang: "pt-BR",
     dir: "ltr",

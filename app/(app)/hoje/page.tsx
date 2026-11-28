@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { TodayList } from "@/components/tasks/TodayList";
 import { TodayWidgets } from "@/components/tasks/TodayWidgets";
 
-export const metadata: Metadata = { title: "Hoje · Gestão App" };
+export const metadata: Metadata = { title: "Hoje · trequi" };
 
 export default function HojePage() {
   return (

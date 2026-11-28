@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { GeneralKanban } from "@/components/tasks/GeneralKanban";
 
-export const metadata: Metadata = { title: "Kanban · Gestão App" };
+export const metadata: Metadata = { title: "Kanban · trequi" };
 
 export default function KanbanPage() {
   return (

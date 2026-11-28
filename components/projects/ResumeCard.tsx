@@ -1,25 +1,21 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { EndSessionDialog } from "@/components/session/EndSessionDialog";
 import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import {
   useOpenSession,
   useProjectBundle,
-  useResumeNotes,
   useStartSession,
 } from "@/lib/data/hooks";
 import type { SessionRow } from "@/lib/data/sessions";
 import { APP_TIME_ZONE } from "@/lib/domain/dates";
 import { nextTask } from "@/lib/domain/next-task";
 import { sessionState } from "@/lib/domain/session";
-import { cn } from "@/lib/utils";
 
-const noteDate = new Intl.DateTimeFormat("pt-BR", {
+export const noteDate = new Intl.DateTimeFormat("pt-BR", {
   timeZone: APP_TIME_ZONE,
   dateStyle: "short",
   timeStyle: "short",
@@ -30,9 +26,6 @@ const sinceTime = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 });
-
-/** Notas por página do diário. */
-const DIARY_PAGE_SIZE = 20;
 
 /** Rola até a tarefa na lista e leva o foco para ela; false se ela não está na tela. */
 function revealTask(taskId: string): boolean {
@@ -50,10 +43,10 @@ function revealTask(taskId: string): boolean {
 }
 
 /**
- * Bloco "Onde você parou" (P4): a nota de retomada mais recente, a data dela e
- * a próxima tarefa (P5). "Continuar" abre a sessão de trabalho (P6) e leva até
- * a próxima tarefa; com a sessão aberta, mostra desde quando e o "Encerrar
- * sessão". Abaixo do card, o diário de notas (P7).
+ * Card "Onde você parou" (P4/P5, Figma: gradiente azul→amarelo): a próxima
+ * tarefa e a etapa dela, a nota de retomada mais recente e o "Continuar", que
+ * abre a sessão de trabalho (P6) e leva até a próxima tarefa. Com a sessão
+ * aberta, mostra desde quando e o "Encerrar sessão".
  */
 export function ResumeCard({ projectId }: { projectId: string }) {
   const { data } = useProjectBundle(projectId);
@@ -67,6 +60,9 @@ export function ResumeCard({ projectId }: { projectId: string }) {
 
   const note = data.latestNote;
   const next = nextTask(data.stages, data.tasks);
+  const nextStage = next
+    ? data.stages.find((s) => s.id === next.stageId)
+    : undefined;
   const inSession =
     openSession &&
     openSession.project_id === projectId &&
@@ -94,55 +90,76 @@ export function ResumeCard({ projectId }: { projectId: string }) {
   };
 
   return (
-    <section aria-labelledby="resume-title" className="flex flex-col gap-2">
-      <Card className="rounded-[30px] border border-black/5 bg-[#fafbf8] p-6 text-[#191c18] shadow-2xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="resume-title" className="text-sm font-semibold text-[#191c18]">
-            Onde você parou
-          </h2>
-          <p className="text-base font-medium text-[#191c18] break-words">
-            {note ? note.text : "Nenhuma nota ainda"}
-          </p>
-          <p className="text-xs text-[#777b74]">
-            {note && (
-              <>Nota de {noteDate.format(new Date(note.created_at))} · </>
-            )}
-            {next ? (
-              <>Próxima tarefa: “{next.title}”</>
-            ) : (
-              "Nenhuma tarefa aberta"
-            )}
-          </p>
-          {inSession && (
-            <p
-              data-testid="session-chip"
-              className="mt-1 inline-flex h-8 items-center gap-2 self-start rounded-full bg-[#e6f4ea] px-3 text-xs font-semibold text-[#35815a]"
-            >
-              <Icon name="play_arrow" size={20} />
-              Em sessão desde{" "}
-              {sinceTime.format(new Date(inSession.started_at))}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2 self-start sm:self-center">
-          {inSession && (
-            <Button variant="outlined" onClick={() => setEnding(true)}>
-              <Icon name="stop_circle" size={20} />
-              Encerrar sessão
-            </Button>
-          )}
-          <Button
-            onClick={onContinue}
-            disabled={start.isPending}
-            className="rounded-full bg-[#191c18] text-white hover:bg-black"
-          >
-            <Icon name="play_arrow" size={20} />
-            Continuar
-          </Button>
-        </div>
-      </Card>
+    <section
+      aria-labelledby="resume-title"
+      className="flex flex-col gap-4 rounded-[30px] bg-[linear-gradient(148.68deg,#54bfed_16.667%,#ffd238_83.333%)] p-[26px] text-[#171916]"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="resume-title" className="text-base font-medium">
+          Onde você parou
+        </h2>
+        <Icon name="stars" size={20} className="text-[22px]!" />
+      </div>
 
-      <NotesDiary projectId={projectId} />
+      <div className="flex min-w-0 flex-col gap-[7px]">
+        <p className="text-xs leading-[1.5]">
+          {next
+            ? `Próxima tarefa${nextStage ? ` · ${nextStage.name}` : ""}`
+            : "Próxima tarefa"}
+        </p>
+        <p
+          data-testid="next-task"
+          className="font-title text-2xl leading-[1.2] break-words"
+        >
+          {next ? next.title : "Nenhuma tarefa aberta"}
+        </p>
+      </div>
+
+      {note && (
+        <figure className="flex flex-col gap-0.5 rounded-[18px] bg-white/45 px-3.5 py-2.5">
+          <figcaption className="text-xs text-[#171916]/70">
+            Nota de {noteDate.format(new Date(note.created_at))}
+          </figcaption>
+          <blockquote
+            data-testid="latest-note"
+            className="line-clamp-4 text-sm leading-[1.5] break-words"
+          >
+            {note.text}
+          </blockquote>
+        </figure>
+      )}
+
+      {inSession && (
+        <p
+          data-testid="session-chip"
+          className="inline-flex h-8 items-center gap-2 self-start rounded-full bg-white/60 px-3 text-xs font-medium text-[#23804d]"
+        >
+          <Icon name="play_arrow" size={20} className="text-[16px]!" />
+          Em sessão desde {sinceTime.format(new Date(inSession.started_at))}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onContinue}
+          disabled={start.isPending}
+          className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#171916] pr-4 pl-3.5 text-sm font-medium text-white transition-colors hover:bg-black disabled:cursor-default disabled:opacity-70"
+        >
+          <Icon name="play_arrow" size={20} className="text-[18px]!" />
+          Continuar
+        </button>
+        {inSession && (
+          <button
+            type="button"
+            onClick={() => setEnding(true)}
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-white/60 pr-4 pl-3.5 text-sm font-medium text-[#171916] transition-colors hover:bg-white/80"
+          >
+            <Icon name="stop_circle" size={20} className="text-[18px]!" />
+            Encerrar sessão
+          </button>
+        )}
+      </div>
 
       {inSession && (
         <EndSessionDialog
@@ -163,82 +180,5 @@ export function ResumeCard({ projectId }: { projectId: string }) {
         />
       )}
     </section>
-  );
-}
-
-/** Diário do projeto (P7): notas passadas, da mais nova para a mais antiga. */
-function NotesDiary({ projectId }: { projectId: string }) {
-  const [expanded, setExpanded] = useState(false);
-  const [limit, setLimit] = useState(DIARY_PAGE_SIZE);
-  const listId = useId();
-  const { data, isPending, isError } = useResumeNotes(
-    projectId,
-    limit,
-    expanded,
-  );
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Button
-        variant="text"
-        className="self-start"
-        aria-expanded={expanded}
-        aria-controls={listId}
-        onClick={() => setExpanded((value) => !value)}
-      >
-        <Icon
-          name="expand_more"
-          size={20}
-          className={cn(
-            "transition-transform duration-(--md-sys-motion-duration-short4) ease-standard",
-            expanded && "rotate-180",
-          )}
-        />
-        Diário de notas
-      </Button>
-      <div id={listId} hidden={!expanded}>
-        {expanded && isPending && (
-          <p role="status" className="text-body-m text-on-surface-variant">
-            Carregando notas…
-          </p>
-        )}
-        {expanded && isError && (
-          <p role="alert" className="text-body-m text-error">
-            Não foi possível carregar o diário.
-          </p>
-        )}
-        {expanded && data && data.notes.length === 0 && (
-          <p className="text-body-m text-on-surface-variant">
-            Nenhuma nota ainda.
-          </p>
-        )}
-        {expanded && data && data.notes.length > 0 && (
-          <ul className="flex flex-col gap-3">
-            {data.notes.map((entry) => (
-              <li key={entry.id} className="flex flex-col gap-1">
-                <time
-                  dateTime={entry.created_at}
-                  className="text-label-m text-on-surface-variant"
-                >
-                  {noteDate.format(new Date(entry.created_at))}
-                </time>
-                <p className="text-body-m break-words text-on-surface">
-                  {entry.text}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {expanded && data?.hasMore && (
-          <Button
-            variant="text"
-            className="mt-2"
-            onClick={() => setLimit((value) => value + DIARY_PAGE_SIZE)}
-          >
-            Ver mais
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }

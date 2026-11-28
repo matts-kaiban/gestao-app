@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { WorkspaceBoard } from "@/components/workspace/WorkspaceBoard";
 import { WorkspaceWidgets } from "@/components/workspace/WorkspaceWidgets";
 
-export const metadata: Metadata = { title: "Workspace · Gestão App" };
+export const metadata: Metadata = { title: "Workspace · trequi" };
 
 export default function ProjetosPage() {
   return (

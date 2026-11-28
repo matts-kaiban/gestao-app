@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { NewProjectDialog } from "@/components/projects/NewProjectDialog";
 import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
@@ -159,20 +159,20 @@ export function WorkspaceBoard() {
   const [weekOffset, setWeekOffset] = useState<number>(-1);
   const [didInitView, setDidInitView] = useState(false);
 
-  useEffect(() => {
-    if (preferences && !didInitView) {
-      const map: Record<string, ViewMode> = {
-        Lista: "lista",
-        Kanban: "kanban",
-        Roadmap: "roadmap",
-      };
-      setViewMode(map[preferences.defaultView] ?? "roadmap");
-      if (preferences.roadmapPeriod === "Semanas") {
-        setTimelineScale("semanas");
-      }
-      setDidInitView(true);
+  // Visão inicial vem das preferências, uma única vez, assim que elas chegam.
+  // Ajuste de estado durante a renderização (padrão do React), sem useEffect.
+  if (preferences && !didInitView) {
+    const map: Record<string, ViewMode> = {
+      Lista: "lista",
+      Kanban: "kanban",
+      Roadmap: "roadmap",
+    };
+    setDidInitView(true);
+    setViewMode(map[preferences.defaultView] ?? "roadmap");
+    if (preferences.roadmapPeriod === "Semanas") {
+      setTimelineScale("semanas");
     }
-  }, [preferences, didInitView]);
+  }
 
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -201,9 +201,9 @@ export function WorkspaceBoard() {
   const [stageStart, setStageStart] = useState("");
   const [stageEnd, setStageEnd] = useState("");
 
-  const projects = data?.projects ?? [];
-  const stages = data?.stages ?? [];
-  const tasks = data?.tasks ?? [];
+  const projects = useMemo(() => data?.projects ?? [], [data?.projects]);
+  const stages = useMemo(() => data?.stages ?? [], [data?.stages]);
+  const tasks = useMemo(() => data?.tasks ?? [], [data?.tasks]);
   const weeklyFocus = data?.weeklyFocus ?? null;
 
   const semStartMs = Date.UTC(semYear, semHalf * 6, 1);
