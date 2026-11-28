@@ -54,12 +54,15 @@ import {
 } from "./projects";
 import { queryKeys, taskDetailScope } from "./query-keys";
 import {
+  createResumeNote,
+  deleteResumeNote,
   endSession,
   expireStaleSessions,
   findSessionWithoutNote,
   getOpenSession,
   listResumeNotes,
   startSession,
+  updateResumeNote,
 } from "./sessions";
 import {
   createStage,
@@ -921,6 +924,32 @@ export function useResumeNotes(projectId: string, limit: number, enabled = true)
     enabled,
     // Ao pedir "ver mais", mantém a lista atual na tela até a nova chegar.
     placeholderData: (previous) => previous,
+  });
+}
+
+export type ResumeNoteAction =
+  | { type: "create"; projectId: string; text: string }
+  | { type: "update"; id: string; text: string }
+  | { type: "delete"; id: string };
+
+/** Criar, editar ou apagar uma nota do diário do projeto. */
+export function useResumeNoteMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (action: ResumeNoteAction) => {
+      const sb = browserSupabase();
+      if (action.type === "create")
+        await createResumeNote(sb, action.projectId, action.text);
+      else if (action.type === "update")
+        await updateResumeNote(sb, action.id, action.text);
+      else await deleteResumeNote(sb, action.id);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.sessions.all }),
+        // "Onde você parou" mostra a nota mais recente (`latestNote` do pacote).
+        queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+      ]),
   });
 }
 

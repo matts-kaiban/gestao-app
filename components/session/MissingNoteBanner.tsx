@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { EndSessionDialog } from "@/components/session/EndSessionDialog";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { useSessionWithoutNote } from "@/lib/data/hooks";
 
@@ -21,15 +20,19 @@ export function MissingNoteBanner({ projectId }: { projectId: string }) {
     <>
       <div
         role="status"
-        className="flex flex-wrap items-center gap-3 rounded-m3-md bg-tertiary-container px-4 py-3 text-on-tertiary-container"
+        className="flex flex-wrap items-center gap-3 rounded-[20px] bg-[#fff1bf] px-4 py-3 text-[#171916]"
       >
-        <Icon name="edit_note" />
-        <p className="text-body-l min-w-0 flex-1">
+        <Icon name="edit_note" size={20} className="text-[#7a5c00]" />
+        <p className="min-w-0 flex-1 text-sm">
           Você não deixou uma nota da última vez
         </p>
-        <Button variant="tonal" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="h-9 cursor-pointer rounded-full bg-[#171916] px-4 text-sm font-medium text-white hover:bg-black"
+        >
           Escrever nota
-        </Button>
+        </button>
       </div>
       <EndSessionDialog
         open={open}

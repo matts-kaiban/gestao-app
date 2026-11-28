@@ -189,6 +189,7 @@ describe("reviewToStructure e reviewSummary", () => {
     expect(reviewSummary(state)).toEqual({
       stages: 1,
       tasks: 1,
+      totalTasks: 3,
       weeks: 1,
       droppedStages: ["Design"],
     });
@@ -213,6 +214,7 @@ describe("reviewToStructure e reviewSummary", () => {
     expect(reviewSummary(initial())).toEqual({
       stages: 2,
       tasks: 3,
+      totalTasks: 3,
       weeks: 3,
       droppedStages: [],
     });

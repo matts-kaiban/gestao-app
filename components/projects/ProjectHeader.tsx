@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Switch } from "@/components/m3/switch";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,8 +32,6 @@ import {
 } from "@/lib/data/hooks";
 import type { ProjectRow, ProjectStatus } from "@/lib/data/mappers";
 import type { IconName } from "@/lib/design/icons";
-import { projectProgress } from "@/lib/domain/progress";
-import type { DomainTask } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 import { SaveTemplateDialog } from "./SaveTemplateDialog";
 
@@ -63,78 +60,64 @@ const STATUS_TOASTS: Record<ProjectStatus, string> = {
   archived: "Projeto arquivado. Ele agora fica em Encerrados.",
 };
 
+/** Cor da bolinha e do texto do chip de status (Figma: "Ativo" em verde). */
+const STATUS_STYLES: Record<ProjectStatus, { dot: string; text: string }> = {
+  active: { dot: "bg-[#a5ed52]", text: "text-[#314714]" },
+  paused: { dot: "bg-[#ffd238]", text: "text-[#7a5c00]" },
+  done: { dot: "bg-[#54bfed]", text: "text-[#171916]" },
+  archived: { dot: "bg-[#c9cec3]", text: "text-[#777b74]" },
+};
+
 function isProjectStatus(value: string): value is ProjectStatus {
   return Object.hasOwn(PROJECT_STATUS_LABELS, value);
 }
 
-/** `YYYY-MM-DD` -> `dd/mm/aaaa`, sem passar por fuso. */
-function formatDate(date: string): string {
-  const [y, m, d] = date.split("-");
-  return `${d}/${m}/${y}`;
-}
+type ProjectHeaderProps = {
+  project: ProjectRow;
+  /** "Capturar": abre a captura rápida para a caixa de entrada. */
+  onCapture: () => void;
+  /** "Nova tarefa": abre o diálogo de nova tarefa do projeto. */
+  onNewTask: () => void;
+  /** Item "Linha do tempo" do menu ⋮ (a visão Roadmap do projeto). */
+  onShowRoadmap: () => void;
+};
 
-type ProjectHeaderProps = { project: ProjectRow; tasks: DomainTask[] };
-
-/** Topo da central: nome, categoria, prazo, status e a porcentagem em destaque. */
-export function ProjectHeader({ project, tasks }: ProjectHeaderProps) {
-  const { data: categories } = useCategories();
-  const category = categories?.find((c) => c.id === project.category_id);
-  const finite = tasks.filter((t) => t.recurrence === null);
-  const done = finite.filter((t) => t.status === "done").length;
-  const progress = projectProgress(tasks);
-
+/**
+ * Título da central (Figma "Título e ações"): nome em Inter 42, chip de status
+ * (abre o menu de status) e, à direita, Capturar, Nova tarefa e o menu ⋮.
+ */
+export function ProjectHeader({
+  project,
+  onCapture,
+  onNewTask,
+  onShowRoadmap,
+}: ProjectHeaderProps) {
   return (
-    <header className="flex flex-col gap-3 rounded-[30px] border border-black/5 bg-[#fafbf8] p-6 shadow-2xs">
-      <Button
-        variant="text"
-        nativeButton={false}
-        render={<Link href="/projetos" />}
-        className="-ml-3 self-start text-[#777b74] hover:text-[#191c18]"
-      >
-        <Icon name="arrow_back" size={20} />
-        Projetos
-      </Button>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f0f1ed] text-[#191c18]">
-              <Icon name={toProjectIcon(project.icon)} size={20} />
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#191c18] break-words">
-              {project.name}
-            </h1>
-          </div>
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[#777b74]">
-            {category && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f1ed] px-3 py-1 text-[#191c18]">
-                <Icon name="label" size={20} />
-                {category.name}
-              </span>
-            )}
-            {project.deadline && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#f0f1ed] px-3 py-1 text-[#191c18]">
-                <Icon name="calendar_month" size={20} />
-                Prazo: {formatDate(project.deadline)}
-              </span>
-            )}
-          </p>
-          <div className="flex items-center gap-1 pt-1">
-            <ProjectStatusMenu project={project} />
-            <ProjectMoreMenu project={project} />
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-end text-right">
-          <span
-            data-testid="project-progress"
-            className="text-3xl sm:text-4xl font-bold tracking-tight text-[#191c18]"
-          >
-            {progress}%
-          </span>
-          <span className="text-xs font-medium text-[#777b74]">
-            {done} de {finite.length}{" "}
-            {finite.length === 1 ? "tarefa" : "tarefas"}
-          </span>
-        </div>
+    <header className="flex flex-col gap-4 py-1 sm:py-3 md:flex-row md:items-center md:justify-between">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
+        <h1 className="min-w-0 font-title text-[32px] leading-[1.2] font-normal tracking-[-0.04em] break-words text-[#171916] sm:text-[42px]">
+          {project.name}
+        </h1>
+        <ProjectStatusMenu project={project} />
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onClick={onCapture}
+          className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#f0f1ed] px-[18px] text-sm font-medium text-[#171916] transition-colors hover:bg-[#e2e5de]"
+        >
+          <Icon name="add" size={20} className="text-[18px]!" />
+          Capturar
+        </button>
+        <button
+          type="button"
+          onClick={onNewTask}
+          className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-[#171916] px-[18px] text-sm font-medium text-white transition-colors hover:bg-black"
+        >
+          <Icon name="add" size={20} className="text-[18px]!" />
+          Nova tarefa
+        </button>
+        <ProjectMoreMenu project={project} onShowRoadmap={onShowRoadmap} />
       </div>
     </header>
   );
@@ -160,12 +143,23 @@ function ProjectStatusMenu({ project }: { project: ProjectRow }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="tonal" className="self-start" />}
         aria-label={`Status do projeto: ${PROJECT_STATUS_LABELS[status]}`}
         disabled={update.isPending}
+        className={cn(
+          "flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-white px-3 text-xs font-medium transition-colors hover:bg-[#fafbf8] disabled:cursor-default disabled:opacity-60",
+          STATUS_STYLES[status].text,
+        )}
       >
+        <span
+          aria-hidden
+          className={cn("size-1.5 rounded-full", STATUS_STYLES[status].dot)}
+        />
         {PROJECT_STATUS_LABELS[status]}
-        <Icon name="expand_more" size={20} />
+        <Icon
+          name="expand_more"
+          size={20}
+          className="text-[14px]! text-[#171916]"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuRadioGroup
@@ -185,8 +179,17 @@ function ProjectStatusMenu({ project }: { project: ProjectRow }) {
   );
 }
 
-/** Menu "Mais ações do projeto": editar, salvar como modelo (IA8) e apagar. */
-function ProjectMoreMenu({ project }: { project: ProjectRow }) {
+/**
+ * Menu "Mais ações do projeto": editar (nome, ícone, categoria e prazo), ver a
+ * linha do tempo, salvar como modelo (IA8) e apagar.
+ */
+function ProjectMoreMenu({
+  project,
+  onShowRoadmap,
+}: {
+  project: ProjectRow;
+  onShowRoadmap: () => void;
+}) {
   const router = useRouter();
   const { data: categories = [] } = useCategories();
   const updateProject = useUpdateProject();
@@ -247,21 +250,21 @@ function ProjectMoreMenu({ project }: { project: ProjectRow }) {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="text"
-              size="icon"
-              className="text-on-surface-variant"
-            />
-          }
-        >
-          <Icon name="more_vert" label="Mais ações do projeto" />
+        <DropdownMenuTrigger className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white text-[#171916] transition-colors hover:bg-[#fafbf8]">
+          <Icon name="more_vert" size={20} label="Mais ações do projeto" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={openEdit}>
             <Icon name="edit" />
             Editar projeto
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={openEdit}>
+            <Icon name="calendar_today" />
+            {project.deadline ? "Mudar prazo" : "Definir prazo"}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onShowRoadmap}>
+            <Icon name="timeline" />
+            Linha do tempo
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setSaving(true)}>
             <Icon name="bookmark_add" />
@@ -435,18 +438,18 @@ export function ProjectAiToggle({ project }: { project: ProjectRow }) {
   return (
     <section
       aria-label="Privacidade"
-      className="flex items-start justify-between gap-4 rounded-[24px] border border-black/5 bg-[#fafbf8] p-5 shadow-2xs"
+      className="flex items-center gap-5 rounded-[30px] bg-[#fafbf8] p-[26px]"
     >
-      <div className="flex min-w-0 flex-col gap-1">
-        <span id={labelId} className="text-sm font-semibold text-[#191c18]">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span id={labelId} className="text-sm font-medium text-[#171916]">
           Não enviar para a IA
         </span>
-        <p id={descriptionId} className="text-xs text-[#777b74]">
-          Com isto ligado, nada deste projeto vai para a IA: nem para sugerir
-          etapas e tarefas, nem como referência ao planejar outros projetos.
+        <p id={descriptionId} className="text-xs leading-[1.5] text-[#777b74]">
+          Nada deste projeto vai para a IA: nem sugestões de etapas, nem
+          referência para outros projetos.
         </p>
       </div>
-      <Switch
+      <SwitchPrimitive.Root
         checked={checked}
         aria-labelledby={labelId}
         aria-describedby={descriptionId}
@@ -460,7 +463,10 @@ export function ProjectAiToggle({ project }: { project: ProjectRow }) {
             },
           )
         }
-      />
+        className="group inline-flex h-[26px] w-11 shrink-0 cursor-pointer items-center rounded-full bg-[#e2e5de] p-1 transition-colors data-checked:bg-[#171916] data-disabled:cursor-default data-disabled:opacity-60"
+      >
+        <SwitchPrimitive.Thumb className="block size-[18px] rounded-full bg-white shadow-2xs transition-transform group-data-checked:translate-x-[18px]" />
+      </SwitchPrimitive.Root>
     </section>
   );
 }

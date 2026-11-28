@@ -118,6 +118,7 @@ describe("toDomainStage", () => {
       projectId: "p1",
       name: "Pesquisa",
       position: 2,
+      estWeeks: 1.5,
     });
   });
 });

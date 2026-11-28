@@ -50,10 +50,11 @@ test.describe("sessão de trabalho e ponto de retomada", () => {
     await page.goto(`/projetos/${id}`);
 
     const card = page.getByRole("region", { name: "Onde você parou" });
-    await expect(card.getByText("Nenhuma nota ainda")).toBeVisible({
+    const nextTask = card.getByTestId("next-task");
+    await expect(nextTask).toHaveText(`Primeira ${name}`, {
       timeout: NAVIGATION_TIMEOUT,
     });
-    await expect(card.getByText(`Próxima tarefa: “Primeira ${name}”`)).toBeVisible();
+    await expect(card.getByTestId("latest-note")).toHaveCount(0);
 
     await card.getByRole("button", { name: "Continuar" }).click();
     await expect(card.getByTestId("session-chip")).toHaveText(
@@ -62,7 +63,7 @@ test.describe("sessão de trabalho e ponto de retomada", () => {
 
     // Trabalho na sessão: concluir a primeira tarefa.
     await page.getByRole("checkbox", { name: `Concluir Primeira ${name}` }).click();
-    await expect(card.getByText(`Próxima tarefa: “Segunda ${name}”`)).toBeVisible();
+    await expect(nextTask).toHaveText(`Segunda ${name}`);
 
     await card.getByRole("button", { name: "Encerrar sessão" }).click();
     const dialog = page.getByRole("dialog", { name: "Encerrar sessão" });
@@ -75,13 +76,17 @@ test.describe("sessão de trabalho e ponto de retomada", () => {
     await expect(dialog).toBeHidden();
 
     await expect(card.getByText(/Terminei o wireframe/)).toBeVisible();
-    await expect(card.getByText(`Próxima tarefa: “Segunda ${name}”`)).toBeVisible();
+    await expect(nextTask).toHaveText(`Segunda ${name}`);
     await expect(card.getByTestId("session-chip")).toHaveCount(0);
     await expect(page.getByText("Você não deixou uma nota")).toHaveCount(0);
 
-    // Diário: a nota salva aparece na lista colapsável.
-    await card.getByRole("button", { name: "Diário de notas" }).click();
-    await expect(card.getByRole("list").getByText(/Terminei o wireframe/)).toBeVisible();
+    // Diário: a nota salva aparece no card "Diário de notas".
+    const diary = page.getByRole("region", { name: "Diário de notas" });
+    await expect(
+      diary
+        .getByRole("list", { name: "Notas do diário" })
+        .getByText(/Terminei o wireframe/),
+    ).toBeVisible();
 
     const { count } = await seedClient
       .from("work_sessions")

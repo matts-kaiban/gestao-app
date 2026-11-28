@@ -265,7 +265,10 @@ export function reviewIsEdited(
 
 export type ReviewSummary = {
   stages: number;
+  /** Tarefas marcadas que serão criadas. */
   tasks: number;
+  /** Todas as tarefas com texto, marcadas ou não (o "de N" do resumo). */
+  totalTasks: number;
   /** Soma das semanas estimadas das etapas que ficam. */
   weeks: number;
   /** Etapas que ficaram sem tarefa marcada e não serão criadas. */
@@ -278,6 +281,11 @@ export function reviewSummary(state: ReviewState): ReviewSummary {
   return {
     stages: kept.length,
     tasks: kept.reduce((sum, { tasks }) => sum + tasks.length, 0),
+    totalTasks: state.stages.reduce(
+      (sum, stage) =>
+        sum + stage.tasks.filter((t) => t.title.trim() !== "").length,
+      0,
+    ),
     weeks: kept.reduce((sum, { stage }) => sum + (stage.estWeeks ?? 0), 0),
     droppedStages: included
       .filter(({ tasks }) => tasks.length === 0)

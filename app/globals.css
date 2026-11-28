@@ -8,7 +8,7 @@
  * - Classes M3: bg-primary, text-on-primary, bg-surface-container-high, rounded-m3-md, text-title-m…
  * - Variáveis do shadcn (--primary, --background…) apontam para --md-sys-*, então a marcação
  *   padrão do shadcn também segue o M3.
- * - Escuro: `dark:` usa prefers-color-scheme (padrão do Tailwind 4), igual aos tokens.
+ * - Só tema claro: os tokens não têm paleta escura (o app segue o Figma).
  */
 
 @theme inline {
@@ -102,6 +102,8 @@
   /* Tipografia */
   --font-sans: var(--md-ref-typeface-plain);
   --font-heading: var(--md-ref-typeface-brand);
+  /* Títulos do visual novo (Figma "font-family/heading"): `font-title`. */
+  --font-title: var(--font-inter), Inter, system-ui, sans-serif;
 
   --text-display-l: var(--md-sys-typescale-display-large-size);
   --text-display-l--line-height: var(

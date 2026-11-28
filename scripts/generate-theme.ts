@@ -66,12 +66,7 @@ function renderColorBlock(seed: string): string {
     ":root {",
     declarations(scheme.light, pick("light"), "  "),
     "}",
-    "",
-    "@media (prefers-color-scheme: dark) {",
-    "  :root {",
-    declarations(scheme.dark, pick("dark"), "    "),
-    "  }",
-    "}",
+    // Só tema claro: o app segue o Figma mesmo com o sistema no modo escuro.
     END,
   ].join("\n");
 }

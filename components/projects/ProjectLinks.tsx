@@ -2,12 +2,11 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
 import { useProjectLinkMutation } from "@/lib/data/hooks";
 import type { ProjectLinkRow } from "@/lib/data/mappers";
 import { linkLabel, normalizeLinkUrl, safeLinkHref } from "@/lib/domain/links";
+import { PillButton, SummaryCard } from "./ProjectSummary";
 
 type ProjectLinksProps = { projectId: string; links: ProjectLinkRow[] };
 
@@ -17,20 +16,17 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
   const [adding, setAdding] = useState(false);
 
   return (
-    <section
-      aria-labelledby="links-title"
-      className="flex flex-col gap-3 rounded-[24px] border border-black/5 bg-[#fafbf8] p-5 shadow-2xs"
+    <SummaryCard
+      title="Links de apoio"
+      meta={`${links.length} ${links.length === 1 ? "link" : "links"}`}
     >
-      <h2 id="links-title" className="text-base font-semibold text-[#191c18]">
-        Links de apoio
-      </h2>
       {links.length === 0 && !adding && (
-        <p className="text-xs text-[#777b74]">
+        <p className="text-sm leading-[1.5] text-[#777b74]">
           Nenhum link ainda. Guarde aqui o Figma, o Drive, o repositório…
         </p>
       )}
       {links.length > 0 && (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-col gap-1.5">
           {links.map((link) => {
             const label = linkLabel(link);
             // Só http(s) vira âncora; o resto aparece como texto, sem clique.
@@ -38,24 +34,28 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
             return (
               <li
                 key={link.id}
-                className="inline-flex h-8 max-w-full items-center rounded-full border border-black/10 bg-white text-xs font-medium text-[#191c18] shadow-2xs"
+                className="flex h-10 min-w-0 items-center rounded-full bg-white text-sm font-medium text-[#171916]"
               >
                 {href ? (
                   <a
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="state-layer inline-flex h-full min-w-0 items-center gap-2 rounded-l-m3-sm pr-2 pl-2"
+                    className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-l-full pr-2 pl-3.5 hover:bg-[#f0f1ed]/60"
                   >
-                    <Icon name="link" size={20} className="text-primary" />
+                    <Icon
+                      name="link"
+                      size={20}
+                      className="text-[18px]! text-[#777b74]"
+                    />
                     <span className="truncate">{label}</span>
                   </a>
                 ) : (
                   <span
                     title="Endereço inválido: só links http(s) abrem"
-                    className="inline-flex h-full min-w-0 items-center gap-2 pr-2 pl-2 text-on-surface-variant"
+                    className="flex h-full min-w-0 flex-1 items-center gap-2 pr-2 pl-3.5 text-[#777b74]"
                   >
-                    <Icon name="warning" size={20} />
+                    <Icon name="warning" size={20} className="text-[18px]!" />
                     <span className="truncate">{label}</span>
                   </span>
                 )}
@@ -72,9 +72,9 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
                       },
                     )
                   }
-                  className="state-layer mr-1 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-m3-full text-on-surface-variant"
+                  className="mr-1.5 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777b74] hover:bg-[#f0f1ed] hover:text-[#171916]"
                 >
-                  <Icon name="close" size={20} />
+                  <Icon name="close" size={20} className="text-[16px]!" />
                 </button>
               </li>
             );
@@ -96,16 +96,9 @@ export function ProjectLinks({ projectId, links }: ProjectLinksProps) {
           saving={mutation.isPending}
         />
       ) : (
-        <Button
-          variant="text"
-          className="self-start"
-          onClick={() => setAdding(true)}
-        >
-          <Icon name="add" size={20} />
-          Adicionar link
-        </Button>
+        <PillButton onClick={() => setAdding(true)}>Adicionar link</PillButton>
       )}
-    </section>
+    </SummaryCard>
   );
 }
 
@@ -114,6 +107,9 @@ type AddLinkFormProps = {
   onCancel: () => void;
   saving: boolean;
 };
+
+const FIELD =
+  "h-10 w-full min-w-0 rounded-full border border-[#e2e5de] bg-white px-3.5 text-sm text-[#171916] outline-none placeholder:text-[#777b74] focus-visible:border-[#171916] aria-invalid:border-[#b42318]";
 
 function AddLinkForm({ onSave, onCancel, saving }: AddLinkFormProps) {
   const errorId = useId();
@@ -132,46 +128,50 @@ function AddLinkForm({ onSave, onCancel, saving }: AddLinkFormProps) {
   };
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-col gap-3 rounded-m3-md border border-outline-variant p-3"
-    >
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Input
-          aria-label="Endereço do link"
-          placeholder="https://…"
-          autoFocus
-          inputMode="url"
-          value={url}
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? errorId : undefined}
-          onChange={(e) => {
-            setUrl(e.target.value);
-            setInvalid(false);
-          }}
-          onKeyDown={(e) => e.key === "Escape" && onCancel()}
-        />
-        <Input
-          aria-label="Nome do link (opcional)"
-          placeholder="Nome (opcional)"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && onCancel()}
-          className="sm:max-w-60"
-        />
-      </div>
+    <form onSubmit={submit} className="flex flex-col gap-2">
+      <input
+        aria-label="Endereço do link"
+        placeholder="https://…"
+        autoFocus
+        inputMode="url"
+        value={url}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(e) => {
+          setUrl(e.target.value);
+          setInvalid(false);
+        }}
+        onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        className={FIELD}
+      />
+      <input
+        aria-label="Nome do link (opcional)"
+        placeholder="Nome (opcional)"
+        value={label}
+        onChange={(e) => setLabel(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && onCancel()}
+        className={FIELD}
+      />
       {invalid && (
-        <p id={errorId} className="text-body-s text-error">
+        <p id={errorId} className="px-1 text-xs text-[#b42318]">
           Digite um endereço válido, como figma.com/arquivo.
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="text" onClick={onCancel}>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="h-9 cursor-pointer rounded-full px-4 text-sm font-medium text-[#171916] hover:bg-[#f0f1ed]"
+        >
           Cancelar
-        </Button>
-        <Button type="submit" disabled={saving}>
+        </button>
+        <button
+          type="submit"
+          disabled={saving}
+          className="h-9 cursor-pointer rounded-full bg-[#171916] px-4 text-sm font-medium text-white hover:bg-black disabled:cursor-default disabled:opacity-50"
+        >
           Salvar
-        </Button>
+        </button>
       </div>
     </form>
   );

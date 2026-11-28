@@ -13,7 +13,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
+import { useProjectBundle } from "@/lib/data/hooks";
 import { queryKeys } from "@/lib/data/query-keys";
+import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -35,6 +37,40 @@ const ROUTE_TITLES: Record<string, { title: string; breadcrumb: string }> = {
   "/design/configuracoes": { title: "Configurações", breadcrumb: "Preferências" },
 };
 
+/** Caminho da central do projeto: "Workspace / {projeto}", só texto (Figma). */
+function ProjectBreadcrumb({
+  projectId,
+  className,
+}: {
+  projectId: string;
+  className?: string;
+}) {
+  const { data } = useProjectBundle(projectId);
+  return (
+    <nav aria-label="Caminho" className={cn("min-w-0", className)}>
+      <ol className="flex min-w-0 items-center gap-2.5 text-sm leading-[1.5]">
+        <li className="shrink-0">
+          <Link
+            href="/projetos"
+            className="text-[#777b74] transition-colors hover:text-[#171916]"
+          >
+            Workspace
+          </Link>
+        </li>
+        <li aria-hidden className="shrink-0 text-xs text-[#777b74]">
+          /
+        </li>
+        <li
+          aria-current="page"
+          className="min-w-0 truncate font-medium text-[#171916]"
+        >
+          {data?.project.name ?? "Projeto"}
+        </li>
+      </ol>
+    </nav>
+  );
+}
+
 export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
@@ -46,6 +82,7 @@ export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
   };
 
   const displayTitle = title || routeInfo.title;
+  const projectId = /^\/projetos\/([^/]+)$/.exec(pathname)?.[1];
   const isProjectDetailRoute =
     pathname.startsWith("/projetos/") && pathname !== "/projetos";
   const isWorkspaceRoute =
@@ -55,17 +92,25 @@ export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
     <header className="flex flex-col gap-5 pt-1 pb-6">
       {/* Linha 1: Busca Global Central e Utilitários (alinhada ao topo do Figma) */}
       <div className="relative flex items-center justify-between gap-4 min-h-[48px]">
-        {/* Espaçador esquerdo para centralizar a busca exatamente como no Figma */}
-        <div className="hidden md:block w-[92px]" aria-hidden="true" />
+        {/* Central do projeto: caminho "Workspace / Projeto"; nas outras
+            telas, espaçador para centralizar a busca como no Figma. */}
+        {projectId ? (
+          <ProjectBreadcrumb
+            projectId={projectId}
+            className="hidden md:flex md:w-[220px] lg:w-[260px]"
+          />
+        ) : (
+          <div className="hidden md:block w-[92px]" aria-hidden="true" />
+        )}
 
         {/* Busca Global Central (Abre modal de comando ⌘K) */}
-        <div className="flex-1 max-w-[460px] mx-auto">
+        <div className="min-w-0 flex-1 max-w-[460px] mx-auto">
           <SearchCommand
             className="w-full"
             trigger={
               <div className="group flex w-full items-center justify-between gap-3 rounded-full bg-white px-2.5 py-2 shadow-2xs border border-black/5 transition-all hover:border-black/15 cursor-pointer">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f0f1ed] text-[#171916] group-hover:bg-[#e4e6e0] transition-colors">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f0f1ed] text-[#171916] group-hover:bg-[#e4e6e0] transition-colors">
                     <Icon name="search" size={20} />
                   </div>
                   <span className="text-xs sm:text-[13px] text-[#777b74] select-none truncate">
@@ -100,6 +145,10 @@ export function AppHeader({ title, breadcrumbPage }: AppHeaderProps) {
           </div>
         </div>
       </div>
+
+      {projectId && (
+        <ProjectBreadcrumb projectId={projectId} className="flex md:hidden" />
+      )}
 
       {/* Linha 2: Título da Página, Período e Ações Rápidas */}
       {!isProjectDetailRoute && (

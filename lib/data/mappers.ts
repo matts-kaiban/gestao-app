@@ -163,5 +163,6 @@ export function toDomainStage(row: StageRow): DomainStage {
     projectId: row.project_id,
     name: row.name,
     position: row.position,
+    estWeeks: row.est_weeks,
   };
 }

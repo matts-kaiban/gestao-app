@@ -68,7 +68,7 @@ test.describe("quebra do projeto pela IA", () => {
     // Revisão: nada foi criado ainda (IA10).
     const review = page.getByRole("region", { name: "Revisar sugestão" });
     await expect(review).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
-    await expect(review.getByText("5 etapas · 16 tarefas")).toBeVisible();
+    await expect(review.getByText("5 etapas · 16 de 16 tarefas")).toBeVisible();
     await expect(
       review.getByRole("textbox", { name: "Nome do projeto" }),
     ).toHaveValue("Novo site da Alfamarine");
@@ -83,7 +83,7 @@ test.describe("quebra do projeto pela IA", () => {
     await review
       .getByRole("checkbox", { name: "Incluir Formulário de contato" })
       .click();
-    await expect(review.getByText("5 etapas · 15 tarefas")).toBeVisible();
+    await expect(review.getByText("5 etapas · 15 de 16 tarefas")).toBeVisible();
 
     await review.getByRole("button", { name: "Criar projeto" }).click();
 
@@ -202,7 +202,7 @@ test.describe("quebra do projeto pela IA", () => {
       .click({ timeout: NAVIGATION_TIMEOUT });
     const review = page.getByRole("region", { name: "Revisar sugestão" });
     await expect(review).toBeVisible({ timeout: NAVIGATION_TIMEOUT });
-    await expect(review.getByText("5 etapas · 16 tarefas")).toBeVisible();
+    await expect(review.getByText("5 etapas · 16 de 16 tarefas")).toBeVisible();
 
     // Com uma edição, pede confirmação; cancelar mantém a edição.
     const nameField = review.getByRole("textbox", { name: "Nome do projeto" });
@@ -225,7 +225,7 @@ test.describe("quebra do projeto pela IA", () => {
     expect(body.previous?.name).toBe("Nome que eu editei");
 
     // tests/fixtures/ai/regenerate.json: 4 etapas, 9 tarefas.
-    await expect(review.getByText("4 etapas · 9 tarefas")).toBeVisible({
+    await expect(review.getByText("4 etapas · 9 de 9 tarefas")).toBeVisible({
       timeout: NAVIGATION_TIMEOUT,
     });
     await expect(nameField).toHaveValue("Novo site da Alfamarine");
@@ -280,7 +280,7 @@ test.describe("quebra do projeto pela IA", () => {
     // Etapa sem nenhuma tarefa marcada não será criada (e a tela avisa).
     for (const title of ["Revisar textos (SEO)", "Pedir textos e fotos"])
       await review.getByRole("checkbox", { name: `Incluir ${title}` }).click();
-    await expect(review.getByText("4 etapas · 14 tarefas")).toBeVisible();
+    await expect(review.getByText("4 etapas · 14 de 16 tarefas")).toBeVisible();
     await expect(
       review.getByText(
         "A etapa “Conteúdo” ficou sem tarefas marcadas e não será criada.",

@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { Checkbox } from "@/components/m3/checkbox";
 import { WeightBadge } from "@/components/m3/weight-badge";
 import { useOpenTaskDetail } from "@/components/tasks/TaskDetailProvider";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +19,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { useTaskMutation } from "@/lib/data/hooks";
 import type { TaskPatch } from "@/lib/data/tasks";
+import { formatShortDate } from "@/lib/domain/project-summary";
 import type { DomainTask, Weight } from "@/lib/domain/types";
 import { cn } from "@/lib/utils";
 
@@ -99,15 +99,17 @@ export function InlineInput({
 
 type TaskRowProps = {
   task: DomainTask;
-  /** Tarefas sem etapa não entram no arrastar. */
+  /** Tarefas sem etapa (ou a lista filtrada/ordenada) não entram no arrastar. */
   sortable?: boolean;
   /** "Dividir com IA" (IA9); ausente = IA desligada ou tarefa que não divide. */
   onSplit?: () => void;
 };
 
 /**
- * Uma tarefa na lista do projeto: concluir, renomear (tocar no título), abrir
- * o detalhe, peso, dividir com IA, apagar e arrastar.
+ * Uma tarefa na lista do projeto (Figma "Tarefa"): arrastar, concluir, renomear
+ * (tocar no título), abrir o detalhe (notas, prazo, mover), peso, prazo,
+ * dividir com IA e apagar. No celular o esforço e o prazo descem para baixo
+ * do título.
  */
 export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
   const mutation = useTaskMutation();
@@ -134,12 +136,22 @@ export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
       : {};
   const shown = { ...task, ...pickTaskFields(pending) };
   const done = shown.status === "done";
+  const dueLabel = shown.dueDate
+    ? formatShortDate(shown.dueDate, { currentYear: new Date().getFullYear() })
+    : null;
 
   const update = (patch: TaskPatch, error: string) =>
     mutation.mutate(
       { type: "update", id: task.id, patch },
       { onError: () => toast.error(error) },
     );
+
+  const due = (
+    <>
+      <Icon name="calendar_today" size={20} className="text-[14px]!" />
+      <span className="whitespace-nowrap">{dueLabel ?? "Sem prazo"}</span>
+    </>
+  );
 
   return (
     <li
@@ -152,104 +164,132 @@ export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
       }}
       data-dragging={isDragging || undefined}
       className={cn(
-        "flex min-h-12 items-center gap-1 rounded-[16px] border border-black/[0.04] bg-white pr-1.5 shadow-2xs outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        isDragging && "relative z-10 shadow-elevation-2",
+        "group/task flex min-h-11 items-center gap-1 rounded-[14px] bg-white py-1 pr-2 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-[#171916] sm:gap-4 sm:pr-4 sm:pl-4",
+        isDragging && "relative z-10 shadow-[0_12px_30px_rgba(23,26,23,0.14)]",
       )}
     >
-      {sortable ? (
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          aria-label={`Mover tarefa ${task.title}`}
-          className="state-layer flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-m3-full text-on-surface-variant"
-        >
-          <Icon name="drag_indicator" size={20} />
-        </button>
-      ) : (
-        <span className="size-10 shrink-0" />
-      )}
-      <Checkbox
-        checked={done}
-        aria-label={`Concluir ${task.title}`}
-        onCheckedChange={(checked) =>
-          update(
-            { status: checked ? "done" : "todo" },
-            "Não foi possível salvar a tarefa.",
-          )
-        }
-      />
-      <div className="min-w-0 flex-1">
-        {editing ? (
-          <InlineInput
-            label="Título da tarefa"
-            initialValue={task.title}
-            onSubmit={(title) =>
-              update({ title }, "Não foi possível renomear a tarefa.")
-            }
-            onClose={() => setEditing(false)}
-          />
-        ) : (
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        {sortable ? (
           <button
             type="button"
-            onClick={() => setEditing(true)}
-            aria-label={`Renomear ${shown.title}`}
-            className={cn(
-              "w-full cursor-text rounded-m3-xs px-1 py-2 text-left text-body-l break-words",
-              done && "text-on-surface-variant line-through",
-            )}
+            ref={setActivatorNodeRef}
+            {...attributes}
+            {...listeners}
+            aria-label={`Mover tarefa ${task.title}`}
+            className="flex h-8 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-[#777b74] hover:text-[#171916]"
           >
-            {shown.title}
+            <Icon name="drag_indicator" size={20} className="text-[16px]!" />
           </button>
+        ) : (
+          <span aria-hidden className="w-4 shrink-0" />
         )}
-      </div>
-      {openDetail && (
-        <Button
-          variant="text"
-          size="icon"
-          className="text-on-surface-variant"
-          onClick={() => openDetail(task.id)}
-        >
-          <Icon name="edit_note" label={`Abrir detalhes de ${shown.title}`} />
-        </Button>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          aria-label={`Peso de ${task.title}: ${WEIGHT_LABELS[shown.weight]}`}
-          className="state-layer shrink-0 cursor-pointer rounded-m3-sm"
-        >
-          <WeightBadge weight={shown.weight} />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuRadioGroup
-            value={String(shown.weight)}
-            onValueChange={(value) =>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Checkbox
+            checked={done}
+            aria-label={`Concluir ${task.title}`}
+            className="-mx-[9px] -my-2"
+            onCheckedChange={(checked) =>
               update(
-                { weight: Number(value) as Weight },
-                "Não foi possível mudar o peso.",
+                { status: checked ? "done" : "todo" },
+                "Não foi possível salvar a tarefa.",
               )
             }
-          >
-            {([1, 2, 3] as const).map((w) => (
-              <DropdownMenuRadioItem key={w} value={String(w)} closeOnClick>
-                {WEIGHT_LABELS[w]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="text"
-              size="icon"
-              className="text-on-surface-variant"
-            />
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1 py-1 sm:flex-row sm:items-center sm:gap-2 sm:py-0">
+            {editing ? (
+              <InlineInput
+                label="Título da tarefa"
+                initialValue={task.title}
+                onSubmit={(title) =>
+                  update({ title }, "Não foi possível renomear a tarefa.")
+                }
+                onClose={() => setEditing(false)}
+                className="h-8 rounded-[10px] text-sm"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                aria-label={`Renomear ${shown.title}`}
+                className={cn(
+                  "min-w-0 cursor-text text-left text-sm leading-[1.5] font-medium break-words",
+                  done ? "text-[#777b74] line-through" : "text-[#171916]",
+                )}
+              >
+                {shown.title}
+              </button>
+            )}
+            {openDetail && !editing && (
+              <button
+                type="button"
+                onClick={() => openDetail(task.id)}
+                className="hidden size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#777b74] opacity-0 transition-opacity group-hover/task:opacity-100 hover:bg-[#f0f1ed] hover:text-[#171916] focus-visible:opacity-100 sm:flex"
+              >
+                <Icon
+                  name="edit_note"
+                  size={20}
+                  className="text-[18px]!"
+                  label={`Abrir detalhes de ${shown.title}`}
+                />
+              </button>
+            )}
+            {/* Celular: esforço e prazo abaixo do título. */}
+            <div className="flex items-center gap-3 text-xs text-[#777b74] sm:hidden">
+              <WeightMenu
+                title={task.title}
+                weight={shown.weight}
+                onChange={(weight) =>
+                  update({ weight }, "Não foi possível mudar o peso.")
+                }
+              />
+              {dueLabel && (
+                <span className="inline-flex items-center gap-[5px]">{due}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="hidden w-[150px] shrink-0 items-center sm:flex">
+        <WeightMenu
+          title={task.title}
+          weight={shown.weight}
+          onChange={(weight) =>
+            update({ weight }, "Não foi possível mudar o peso.")
           }
-        >
-          <Icon name="more_vert" label={`Mais ações para ${task.title}`} />
+        />
+      </div>
+      <div className="hidden w-[84px] shrink-0 items-center sm:flex">
+        {openDetail ? (
+          <button
+            type="button"
+            onClick={() => openDetail(task.id)}
+            aria-label={`Prazo de ${shown.title}: ${dueLabel ?? "sem prazo"}`}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-[5px] rounded-full text-xs text-[#777b74] hover:text-[#171916]",
+              !dueLabel && "opacity-60",
+            )}
+          >
+            {due}
+          </button>
+        ) : (
+          <span
+            className={cn(
+              "inline-flex items-center gap-[5px] text-xs text-[#777b74]",
+              !dueLabel && "opacity-60",
+            )}
+          >
+            {due}
+          </span>
+        )}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger className="-mr-1 flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#171916] hover:bg-[#f0f1ed] sm:-mx-1">
+          <Icon
+            name="more_vert"
+            size={20}
+            className="text-[18px]!"
+            label={`Mais ações para ${task.title}`}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {openDetail && (
@@ -282,6 +322,41 @@ export function TaskRow({ task, sortable = true, onSplit }: TaskRowProps) {
     </li>
   );
 }
+
+/** Tag de esforço (Leve/Média/Pesada) que abre o menu para trocar o peso. */
+function WeightMenu({
+  title,
+  weight,
+  onChange,
+}: {
+  title: string;
+  weight: Weight;
+  onChange: (weight: Weight) => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Peso de ${title}: ${WEIGHT_LABELS[weight]}`}
+        className="shrink-0 cursor-pointer rounded-full transition-opacity hover:opacity-80"
+      >
+        <WeightBadge weight={weight} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup
+          value={String(weight)}
+          onValueChange={(value) => onChange(Number(value) as Weight)}
+        >
+          {([1, 2, 3] as const).map((w) => (
+            <DropdownMenuRadioItem key={w} value={String(w)} closeOnClick>
+              {WEIGHT_LABELS[w]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 
 /** Só os campos do patch que a linha mostra. */
 function pickTaskFields(patch: TaskPatch): Partial<DomainTask> {
