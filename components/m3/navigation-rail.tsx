@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
@@ -46,17 +47,20 @@ export function NavigationRail({
     >
       {/* Topo: Marca e Itens principais */}
       <div className="flex flex-col items-center gap-7">
-        {/* Marca: Logo g. */}
+        {/* Marca: símbolo oficial (docs/marca/simbolo/trequi-simbolo-cor.svg), decorativo */}
         <Link
           href="/projetos"
           className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-[#191c18] text-white shadow-xs transition-transform hover:scale-105 active:scale-95"
         >
-          <span
+          <Image
+            src="/brand/trequi-simbolo-cor.svg"
+            alt=""
             aria-hidden="true"
-            className="font-sans text-[28px] font-semibold leading-none tracking-tight"
-          >
-            g.
-          </span>
+            width={30}
+            height={20}
+            unoptimized
+            data-testid="rail-brand-symbol"
+          />
           <span className="sr-only">trequi · Início</span>
         </Link>
 

@@ -84,6 +84,9 @@ test("componentes expõem os estados para tecnologia assistiva", async ({
   });
   const active = rail.getByRole("link", { name: "Hoje" });
   await expect(active).toHaveAttribute("aria-current", "page");
+  // Marca: símbolo do trequi decorativo, nome acessível no link.
+  await expect(rail.getByRole("link", { name: "trequi · Início" })).toBeVisible();
+  await expect(rail.getByTestId("rail-brand-symbol")).toBeVisible();
   await expect(active.locator("[data-icon]")).toHaveAttribute(
     "data-filled",
     "true",
