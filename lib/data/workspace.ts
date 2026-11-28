@@ -103,13 +103,11 @@ function computeSegments(tasks: DomainTask[]): ProjectSegments {
   let total = 0;
   let done = 0;
   let doing = 0;
-  let todo = 0;
   for (const t of tasks) {
     if (t.recurrence !== null) continue;
     total += t.weight;
     if (t.status === "done") done += t.weight;
     else if (t.status === "doing") doing += t.weight;
-    else todo += t.weight;
   }
   if (total === 0) return { done: 0, inProgress: 0, todo: 0 };
   const donePct = Math.round((done / total) * 100);
