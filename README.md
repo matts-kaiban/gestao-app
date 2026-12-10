@@ -1,4 +1,6 @@
-# Gestão App
+# trequi
+
+![Tela Hoje do trequi](docs/screenshots/home.jpg)
 
 App pessoal de gestão de projetos e tarefas (PWA), feito com Next.js e Supabase. Interface em português do Brasil, com captura rápida, visão "Hoje", projetos, kanban e apoio de IA. Os documentos de produto e técnica ficam em `docs/` (PRD e TRD).
 
@@ -64,16 +66,16 @@ Objetivo: estudando ou trabalhando em outra janela, apertar uma tecla e cair dir
 
 > Os passos abaixo seguem o comportamento padrão do Windows 11 e do Edge/Chrome, mas **não foram testados na instalação real do Matheus**. Os pontos marcados com _(não verificado)_ podem variar com a versão.
 
-1. **Instale o app.** Abra o site do Gestão App (o endereço da Vercel) no **Edge** ou no **Chrome**, entre na sua conta e instale:
+1. **Instale o app.** Abra o site do trequi (o endereço da Vercel) no **Edge** ou no **Chrome**, entre na sua conta e instale:
    - Edge: menu **⋯** → **Aplicativos** → **Instalar este site como um aplicativo**.
    - Chrome: ícone de instalar na barra de endereço (ou menu **⋮** → **Transmitir, salvar e compartilhar** → **Instalar página como aplicativo**).
    - Confirme com **Instalar**. O app abre numa janela própria, sem abas.
-2. **Ache o app no Menu Iniciar.** Aperte a tecla **Windows**, digite `Gestão App` e confirme que o ícone aparece.
-3. **Abra a pasta do atalho.** Clique com o botão direito no ícone **Gestão App** → **Abrir local do arquivo**. Abre uma pasta com o atalho do app _(não verificado: em algumas versões o Windows 11 precisa de **Mostrar mais opções** antes)_.
-4. **Defina a tecla de atalho.** Na pasta, clique com o botão direito no atalho **Gestão App** → **Propriedades** → aba **Atalho** → campo **Tecla de atalho**. Clique nele e aperte a combinação, por exemplo `Ctrl` + `Alt` + `Espaço`. O Windows escreve `Ctrl + Alt + Espaço` no campo. Clique em **OK**.
+2. **Ache o app no Menu Iniciar.** Aperte a tecla **Windows**, digite `trequi` e confirme que o ícone aparece.
+3. **Abra a pasta do atalho.** Clique com o botão direito no ícone **trequi** → **Abrir local do arquivo**. Abre uma pasta com o atalho do app _(não verificado: em algumas versões o Windows 11 precisa de **Mostrar mais opções** antes)_.
+4. **Defina a tecla de atalho.** Na pasta, clique com o botão direito no atalho **trequi** → **Propriedades** → aba **Atalho** → campo **Tecla de atalho**. Clique nele e aperte a combinação, por exemplo `Ctrl` + `Alt` + `Espaço`. O Windows escreve `Ctrl + Alt + Espaço` no campo. Clique em **OK**.
    - Use sempre `Ctrl` + `Alt` (ou `Ctrl` + `Shift`) com outra tecla, para não bater com os atalhos dos programas. Se a combinação já estiver em uso, o atalho antigo dela deixa de funcionar _(não verificado)_.
 5. **Faça o atalho abrir direto na captura.** Sem este passo, a tecla abre o app na tela inicial (Hoje). Há três jeitos:
-   - **Pelo ícone do app (atalho do manifesto):** com o app instalado, clique com o botão direito no ícone **Gestão App** (na barra de tarefas ou no Menu Iniciar) e escolha **Capturar**. Esse item vem do manifesto (`shortcuts`). Fixe o app na barra de tarefas se quiser o menu sempre à mão. Esse caminho abre a captura, mas **não** liga a tecla de atalho: serve de alternativa ao teclado _(não verificado)_.
+   - **Pelo ícone do app (atalho do manifesto):** com o app instalado, clique com o botão direito no ícone **trequi** (na barra de tarefas ou no Menu Iniciar) e escolha **Capturar**. Esse item vem do manifesto (`shortcuts`). Fixe o app na barra de tarefas se quiser o menu sempre à mão. Esse caminho abre a captura, mas **não** liga a tecla de atalho: serve de alternativa ao teclado _(não verificado)_.
    - **Editando o destino do atalho:** em **Propriedades** → aba **Atalho**, o campo **Destino** termina com algo como `--app-id=...` ou `--app=https://seu-app.vercel.app/hoje`. Troque o final do endereço para `/capturar` (ou acrescente `--app=https://seu-app.vercel.app/capturar` no fim, mantendo o que já estava antes) e clique em **OK** _(não verificado: o texto exato do campo **Destino** varia com o navegador; se ele só tiver `--app-id=`, use o terceiro jeito)_.
    - **Atalho novo só para captura (o mais garantido):** na área de trabalho, clique com o botão direito → **Novo** → **Atalho**. Em **Local do item**, cole o caminho do navegador seguido do endereço, por exemplo `"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --app=https://seu-app.vercel.app/capturar`. Dê o nome `Capturar ideia`, depois repita o passo 4 nesse atalho para dar a tecla `Ctrl + Alt + Espaço`. O caminho do Edge ou do Chrome pode ser outro no seu computador.
 6. **Teste.** Aperte a tecla de atalho de qualquer janela: deve abrir a janela da captura, com o cursor já no campo. Digite, aperte **Enter** e a janela fecha sozinha. Se ela ficar aberta mostrando "Salvo", é porque não foi aberta como janela de aplicativo: isso é normal, o campo é limpo para a próxima ideia.

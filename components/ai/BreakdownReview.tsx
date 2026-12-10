@@ -360,7 +360,7 @@ export function BreakdownReview({
   );
 }
 
-// Visual do Figma "Gestão App" (Caixa de entrada · Etapas sugeridas). Cores fixas
+// Visual do Figma "trequi" (Caixa de entrada · Etapas sugeridas). Cores fixas
 // para o painel não escurecer quando o sistema está no modo escuro.
 const labelClass = "text-[14px] font-medium text-[#777b74]";
 

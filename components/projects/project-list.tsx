@@ -17,7 +17,7 @@ type Filter = "andamento" | "encerrados";
 const DEMO_PROJECTS = [
   { id: "portfolio", name: "Portfolio", progress: 67 },
   { id: "site-pessoal", name: "Site pessoal", progress: 48 },
-  { id: "gestao-app", name: "Gestão App", progress: 55 },
+  { id: "gestao-app", name: "trequi", progress: 55 },
   { id: "design-system", name: "Design System", progress: 40 },
 ];
 
